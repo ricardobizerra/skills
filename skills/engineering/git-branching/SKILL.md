@@ -211,6 +211,12 @@ git rev-parse --abbrev-ref <prefix>/<slug>@{upstream}   # MUST fail ("no upstrea
 
 If `<prefix>/<slug>@{upstream}` resolves (e.g., someone ran `git checkout -b ... origin/main`), unset it immediately (`git branch --unset-upstream`) or recreate the branch from local `main`, and verify `base OK`.
 
+### Step 3.3: Transition Linked Issue Tracker Ticket (`In Progress`)
+If the repository tracks issues (see `docs/agents/issue-tracker.md` if present):
+1. Resolve any linked issue key (e.g., `RIC-n`, `LIN-n`, `#n`) from the user prompt (or a single unambiguous match in open `Backlog`/`Todo` tickets). If no matching ticket exists, silently skip issue-tracker transitions.
+2. Transition the ticket to `In Progress` (when the tracker supports `In Progress` / started states).
+3. If the ticket has a parent umbrella issue in `Backlog` or `Todo`, move the parent umbrella to `In Progress` as well.
+
 ### Canonical Prefix Taxonomy (7 Allowed Prefixes)
 
 | Prefix | Use When | Example |
@@ -272,10 +278,15 @@ When the repository uses an intermediate `develop` integration branch:
    ```bash
    git checkout develop
    git pull --ff-only origin develop
-   git merge --no-ff <prefix>/<slug>
+   # Include (<issue-key>) when linked to issue-tracker tickets (never put issue keys in branch names):
+   git merge --no-ff <prefix>/<slug> -m "Merge branch '<prefix>/<slug>' into develop (<issue-key>)"
    git push origin develop
    ```
-3. **Conflict Handling**: If `git merge --no-ff` conflicts on `develop`, **halt immediately**, report the conflicting files, and offer `git merge --abort`.
+   *(Omit `(<issue-key>)` if the topic has no linked issue.)*
+3. **Transition Linked Issue Tracker Ticket (`In Review`)**:
+   - If the topic is linked to an issue key and `docs/agents/issue-tracker.md` defines an `In Review` state, transition the ticket to `In Review`.
+   - If the ticket has a parent umbrella issue, inspect its sibling sub-issues; once every non-canceled sibling is in `In Review` or `Done`, move the parent umbrella to `In Review`.
+4. **Conflict Handling**: If `git merge --no-ff` conflicts on `develop`, **halt immediately**, report the conflicting files, and offer `git merge --abort`.
 
 ---
 

@@ -18,7 +18,7 @@ Resolve defects with **minimal blast radius** and **permanent regression protect
 Before editing any file:
 1. Run the **Repository State Gate** and **Clean Working Tree Gate** in [`/git-branching`](../git-branching/SKILL.md).
 2. Synchronize local `main` (`git fetch origin main && git checkout main && git merge --ff-only origin/main`).
-3. Cut a canonical `fix/<topic>` branch from local `main` (`git checkout -b fix/<topic> main`), assert no upstream tracks trunk, and record the **Drift Baseline** (`git rev-parse HEAD`).
+3. Cut a canonical `fix/<topic>` branch from local `main` (`git checkout -b fix/<topic> main`), assert no upstream tracks trunk, record the **Drift Baseline** (`git rev-parse HEAD`), and transition any linked issue-tracker ticket to `In Progress` per [`/git-branching`](../git-branching/SKILL.md) Step 3.3.
 
 ### Step 1: Establish a Tight Feedback Loop & Failing Reproduction Spec ([`/testing`](../testing/SKILL.md))
 
