@@ -17,7 +17,7 @@ Deliver new capabilities across one or more architectural layers while keeping d
 Before modifying any file:
 1. Run the **Repository State Gate** and **Clean Working Tree Gate** in [`/git-branching`](../git-branching/SKILL.md).
 2. Synchronize local `main` (`git fetch origin main && git checkout main && git merge --ff-only origin/main`).
-3. Cut a canonical `feature/<topic>` branch from verified local `main` (`git checkout -b feature/<topic> main`), assert `<branch>@{upstream}` does not resolve, and record the **Drift Baseline** (`git rev-parse HEAD`).
+3. Cut a canonical `feature/<topic>` branch from verified local `main` (`git checkout -b feature/<topic> main`), assert `<branch>@{upstream}` does not resolve, record the **Drift Baseline** (`git rev-parse HEAD`), and transition any linked issue-tracker ticket to `In Progress` per [`/git-branching`](../git-branching/SKILL.md) Step 3.3.
 
 ### Step 1: Domain Vocabulary & Spec Alignment
 1. Read `GLOSSARY.md` (or `GLOSSARY-MAP.md` as described in `docs/agents/domain.md`) and relevant `docs/adr/` records so new models, endpoints, and UI labels use canonical ubiquitous language.

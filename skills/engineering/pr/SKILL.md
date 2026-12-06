@@ -126,6 +126,9 @@ In repositories using a two-branch (`main` + `develop`) release train, ensure ve
 
 ## References
 
+<!-- Scan `git log origin/main..origin/develop --oneline` for `(<issue-key>)` merge commits and cross-check `In Review` tickets in the issue tracker; emit `Closes <issue-key>` for every included ticket -->
+
+- Closes <issue-key> (one per included ticket, or "None")
 - Included ADRs: <list of recorded ADRs or "None">
 ```
 
