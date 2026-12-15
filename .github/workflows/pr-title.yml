@@ -15,7 +15,12 @@ jobs:
       - name: Check PR title matches /pr convention
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
+          if [[ "$PR_AUTHOR" == "dependabot[bot]" || "$PR_AUTHOR" == "renovate[bot]" ]]; then
+            echo "Skipping bracketed title check for bot PR: $PR_AUTHOR"
+            exit 0
+          fi
           if [[ ! "$PR_TITLE" =~ ^\[(Feature|Fix|Chore|Refactor|Docs|Test|Perf|Release)\]\ .+ ]]; then
             echo "Invalid PR title: '$PR_TITLE'"
             echo "Expected format: [<Type>] <concise description>"
