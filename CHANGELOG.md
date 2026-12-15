@@ -8,12 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `issue-tracker-linear.md` adapter in `/setup-rblf-skills` (MCP → GraphQL API → git-tracked `.scratch/` fallback).
+- Pre-execution Plan Review mode in `/code-review` (parallel `Standards & Risk` + `Spec & Simplicity` sub-agents).
+- **No Single-Spec Alibi** rule in `/testing` and `/verify`, plus explicit `git commit --no-verify` ban in `/conventional-commits` and `/git-branching`.
+- Read-only triage-on-`<trunk>` deferral rule in `/documentation-update`, and isolated-worktree ORM-regeneration warning in `/database-migration` and `/graphql-codegen`.
+- `ADR-0006` superseding `ADR-0001` (blessing Docker, `wt`, and Linear as shared cross-project primitives).
 - Repository governance & management layer under the Curated Maintainer Model:
   - `LICENSE` (MIT), `.gitignore`, `CONTRIBUTING.md`, `SCOPE.md`, `SECURITY.md`, and `.out-of-scope/` rejection ledger.
   - Self-hosted dogfooding configuration: `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, and `docs/agents/*.md`.
   - GitHub enforcement: `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/observed-failure.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/ci.yml`, and `.github/workflows/pr-title.yml`.
   - Zero-dependency repository validator (`scripts/validate-repo.mjs`).
   - Domain glossary terms (`GLOSSARY.md`) and ADRs `0004` and `0005`.
+
+### Changed
+- Defaulted `/git-branching`, `/pr`, and `/setup-rblf-skills` to single-trunk (`topic → <trunk>`) with `develop` moved to opt-in reference docs; exempted bot PRs (`dependabot[bot]`, `renovate[bot]`) from bracketed PR title checks.
+- Reordered canonical spine to pre-commit `/verify` → `/conventional-commits` → separate final cold `/code-review`, breaking `/verify` ↔ `/code-review` circularity.
+- Stripped hardcoded default probes (`:3002`/`:3333`, `/login`, `/api/graphql`) from `verify-smoke.mjs` (now fails fast when unconfigured) and added worktree `COMPOSE_PROJECT_NAME` log-dump support.
+- Allowed targeted CI/infra fixes on Protected Verification Paths when flagged `HIGH RISK` for human Code Owner sign-off (`REVIEW.md`, `/code-review`, `/verify`, `/pr`).
 
 ## [1.0.0] - 2026-11-23
 

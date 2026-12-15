@@ -1,0 +1,5 @@
+# Shared Cross-Project Primitives and Lazy Stack Adapters
+
+Engineering skills such as `/git-branching`, `/conventional-commits`, `/verify`, `/testing`, `/database-migration`, and `/graphql-codegen` need reliable cross-project execution primitives (Docker Compose isolation, `wt` worktree helpers, and Linear issue tracking) as well as concrete repository commands and topology. We decided to bless **Docker**, **`wt` worktree helpers**, and **Linear** as first-class cross-project primitives directly inside core `SKILL.md` playbooks, while keeping framework, ORM, runtime, port, and wrapper-script specifics strictly in `/setup-rblf-skills` lazy **Stack Adapters** (`stack-*.md`, `issue-tracker-*.md`) and per-repository `docs/agents/*.md` **Harness Config** files.
+
+- **Considered Options**: We previously kept all Docker, `wt`, and Linear conventions out of core `SKILL.md` files (ADR-0001), relying purely on generic auto-detection and per-repo `docs/agents/*.md`. Across 42 observed sessions, this caused repeated worktree Docker volume corruption, false-green T3 worktrees, and missed Linear transitions when `docs/agents/` was absent or partial.
