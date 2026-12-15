@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
 ### Added
+- Automated SemVer tagging and GitHub Release workflow (`.github/workflows/release.yml` + `scripts/release-helper.mjs`) triggered when `.claude-plugin/marketplace.json` `metadata.version` advances on `main`.
+- Bot PR title exemption (`dependabot[bot]`, `renovate[bot]`) in `.github/workflows/pr-title.yml` and `/pr`.
 - `issue-tracker-linear.md` adapter in `/setup-rblf-skills` (MCP → GraphQL API → git-tracked `.scratch/` fallback).
 - Pre-execution Plan Review mode in `/code-review` (parallel `Standards & Risk` + `Spec & Simplicity` sub-agents).
 - **No Single-Spec Alibi** rule in `/testing` and `/verify`, plus explicit `git commit --no-verify` ban in `/conventional-commits` and `/git-branching`.
