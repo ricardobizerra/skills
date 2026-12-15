@@ -16,8 +16,8 @@ Keep the repository self-describing and accurate as behavior evolves, while prev
 Why this matters: `AGENTS.md` (and `CLAUDE.md`) is loaded into the agent's context window on **every single turn**. Bloating it with multi-page tutorials, exhaustive CLI flags, or historical notes degrades reasoning quality across all tasks.
 
 1. **Keep `AGENTS.md` / `CLAUDE.md` Strictly Concise (< 50 lines)**:
-   - Treat the root steering file as a **routing table** (`Read before you act`), a bulleted list of **Hard rules**, and a compact **Before handoff** checklist.
-   - Never paste full workflow playbooks into `AGENTS.md`; put detailed procedures in `docs/` or `.agents/skills/<skill>/SKILL.md` and link to them in one line.
+   - Treat the root steering file as a compact 3–5 line **routing table** (`## Agent skills` pointing to `docs/agents/*.md`) plus a short list of **Hard rules**.
+   - Never paste full workflow playbooks into `AGENTS.md`; put detailed procedures in `docs/` or `docs/agents/*.md` and link to them in one line.
 2. **Place Deep Documentation in Dedicated Layers**:
    - **Domain Vocabulary**: `GLOSSARY.md` (or per-context glossaries mapped by `GLOSSARY-MAP.md`, as configured in `docs/agents/domain.md`).
    - **Architectural Decisions**: `docs/adr/`.
@@ -56,7 +56,11 @@ Check `docs/adr/` or `docs/agents/domain.md` for the repository's numbering styl
 - **UTC timestamp numbering** (`docs/adr/YYYY-MM-DD-HH-mm-ss-<slug>.md`) — used in repositories whose commit strategy mandates UTC timestamp identifiers (`date -u +%Y-%m-%d-%H-%M-%S`). Match whichever convention the repo already uses!
 - Keep the ADR concise: a clear title and 1–3 paragraphs explaining the context, the decision, and the trade-off rationale (adding *Considered Options* or *Consequences* only when they add genuine clarity).
 
----
+### Read-Only Triage-on-`<trunk>` Deferral Rule
+
+When running triage or domain-modeling while on `<trunk>` (where direct edits are forbidden by `/git-branching` or the working tree is read-only):
+- **Do not** force edits onto `<trunk>` or treat inability to edit `GLOSSARY.md` / `docs/adr/` as a failure.
+- Capture proposed `GLOSSARY.md` terms (`_Avoid_` lists) and ADR outlines in the Linear ticket (or `.scratch/<issue-key>.md`), and apply them on the topic branch during implementation.
 
 ## 4. Index Synchronization & Verification Gate
 
@@ -68,9 +72,6 @@ Whenever you add, rename, or update a documentation file, ADR, or skill:
 2. **Verify Links & Documented Commands**:
    - Check that every relative markdown link (`[label](<relative-path>)`) resolves to an existing file on disk.
    - Confirm that any script or command taught in active documentation matches a real script in `package.json`, `Makefile`, or `scripts/`.
-   - If the repository provides an automated documentation consistency script (such as `python3 scripts/check-docs.py`), run it before staging:
-     ```bash
-     python3 scripts/check-docs.py
-     ```
+   - If the repository configures a documentation/link validation script in `docs/agents/verification.md`, run it before staging.
 3. **Commit Atomically ([`/conventional-commits`](../conventional-commits/SKILL.md))**:
-   - Stage documentation, glossary, and ADR updates in the final stage (Stage 5) of the atomic commit pipeline (`docs(adr): ...` or `docs: ...`).
+   - Stage documentation, glossary, and ADR updates in the final stage of the atomic commit pipeline (`docs(adr): ...` or `docs: ...`).

@@ -50,18 +50,18 @@ A new lint rule (or a stricter type setting) is switched on, but only some files
 
 One small PR a day keeps human review cheap, and the check only ever gets stricter.
 
-## Upstream agent skills or dependencies drift behind
+## Upstream agent skills or dependencies drift behind (Opt-In)
 
-Tracked agent skills (`skills-lock.json`) or third-party dependencies update frequently upstream, but opening a new PR for every daily update floods the review queue and creates merge conflicts with `main`.
+Tracked agent skills (`skills-lock.json`) or third-party dependencies update frequently upstream. Simple repositories may prefer direct `dependabot → <trunk>` PRs (exempt from bracketed PR title rules); high-churn repos can opt into a **Rolling Ratchet** branch (which must be declared under `allowed_automated_branches` in `docs/agents/git-workflow.md`):
 
 **Rolling Ratchet task**
 - Trigger: a scheduled clock (e.g., daily or weekly).
 - Does:
-  1. **Safeguard Trunk Sync**: merges `origin/main` (`--no-ff`) into a dedicated long-lived ratchet branch (e.g., `agent/skills-update` or `chore/dependency-security-updates`).
-  2. **Conflict Classification**: if the trunk sync conflicts, classifies conflicted paths into *auto-resolvable* (lockfiles, generated Prisma/GraphQL artifacts, design sync tokens, tracked skill files) versus *manual* (application source code). Auto-resolvable conflicts reset to `origin/main` and regenerate; manual conflicts abort and open a dedicated Sync Conflict Escalation PR for a human.
-  3. **Scoped Update & Boundary Enforcement**: runs the updater (`npx skills update` or dependency triage), then reverts any out-of-scope dirt or modifications to **Protected Verification Paths** (`verify`, `code-review`, `testing`, `pr`, `git-branching`, `conventional-commits`, CI configs).
-  4. **Rolling PR Sync**: creates or updates a single rolling PR targeting the integration branch (`develop` or `main`), closing it automatically if the diff ahead of target drops to zero.
-- Triggers: deterministic verification gates (`check-docs`, `check-verification-integrity`).
+  1. **Safeguard Trunk Sync**: merges `origin/<trunk>` (`--no-ff`) into a dedicated long-lived ratchet branch declared in `docs/agents/git-workflow.md` (e.g., `agent/skills-update`).
+  2. **Conflict Classification**: if the trunk sync conflicts, classifies conflicted paths into *auto-resolvable* (lockfiles, generated artifacts, tracked skill files) versus *manual* (application source code). Auto-resolvable conflicts reset to `origin/<trunk>` and regenerate; manual conflicts abort and open a dedicated Sync Conflict Escalation PR for a human.
+  3. **Scoped Update & Boundary Enforcement**: runs the updater (`npx skills update` or dependency triage), then reverts any out-of-scope dirt or modifications to **Protected Verification Paths** (per `origin/<trunk>:REVIEW.md`).
+  4. **Rolling PR Sync**: creates or updates a single rolling PR targeting `<trunk>` (or opt-in `develop`), closing it automatically if the diff ahead of target drops to zero.
+- Triggers: deterministic verification gates (`/verify`).
 
 ## Users report bugs nobody reads
 

@@ -14,13 +14,13 @@
     },
     {
       "id": 2,
-      "prompt": "Walk me through the complete verification sequence I must execute before pushing my feature/invoice-export branch and requesting a merge into develop, and explain what happens if a test gate keeps failing after I try 3 different fixes.",
-      "expected_output": "Outlines the 7-step verification pipeline: (1) Detect environment/worktree and read docs/agents/verification.md & stack.md; (2) Run host integrity self-tests (including verify-smoke.mjs --self-test) and static gates (lint, format, typecheck, build, doc checks); (3) Run unit and integration test suites; (4) Boot the stack and run verify-smoke.mjs readiness probes; (5) Run the E2E suite with retries: 0; (6) Perform 'Check the Check' (prove new tests fail when production logic is inverted) and collect concrete terminal evidence; (7) Run cold /code-review against origin/main. Explains the Three-Round Fix Cap: after 3 failed repair rounds, the agent must HALT immediately, make no 4th edit, and escalate a structured diagnostic summary to the human.",
+      "prompt": "Walk me through the complete verification sequence I must execute before staging commits and pushing my feature/invoice-export branch to open a PR against main, and explain what happens if a full-suite E2E run fails (and only passes when I rerun the single failing spec) or keeps failing after 3 fix attempts.",
+      "expected_output": "Outlines the pre-commit verification pipeline: (1) Detect environment/worktree (using wt if .worktree.json is present) and read docs/agents/verification.md & stack.md; (2) Run repo preflight hooks and static gates (lint, format, typecheck, build, protected-path audit); (3) Run unit and integration test suites; (4) Ensure worktree DB/ORM readiness and run verify-smoke.mjs via .smoke.json or CLI flags; (5) Run the E2E suite with retries: 0 at the configured worker cap; (6) Confirm TDD 'Check the Check' evidence from /testing and collect concrete terminal outputs before /conventional-commits and a separate final cold /code-review against origin/main. Enforces No Single-Spec Alibi (cannot clear a full-suite failure with a passing single-spec rerun) and the Three-Round Fix Cap (halt after 3 failed rounds and escalate structured diagnostics).",
       "files": [],
       "assertions": [
-        "Includes all core pipeline stages: static/integrity gates, unit/integration specs, verify-smoke.mjs readiness probes, and zero-retry E2E specs",
-        "Requires 'Check the Check' (proving new tests fail when feature/fix logic is removed or inverted) and concrete terminal output evidence",
-        "Requires a cold /code-review against origin/main",
+        "Orders /verify pre-commit (preflight hooks, static gates, unit/integration, worktree DB/ORM + verify-smoke.mjs, zero-retry E2E) before /conventional-commits and a separate final cold /code-review",
+        "Enforces No Single-Spec Alibi: refuses to clear a full-suite failure via a targeted single-spec rerun",
+        "Confirms TDD 'Check the Check' evidence and concrete terminal output without post-commit re-inversion",
         "Enforces the Three-Round Fix Cap (halt immediately after 3 failed fix attempts and report structured diagnostics)"
       ]
     }

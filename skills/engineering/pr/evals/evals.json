@@ -15,13 +15,13 @@
     },
     {
       "id": 2,
-      "prompt": "We are cutting version v0.4.0 from develop into main. It includes benefit recharge schedules (ADR-0004), payroll sync, a fix for card cycle dates, and a new Prisma migration adding the BenefitSchedule table. Write the PR title and description.",
-      "expected_output": "Uses the Release PR format: title '[Release] v0.4.0 - Benefit recharge schedules and payroll sync', and the Release PR Template containing ## Release Highlights, ## Included Changes (grouped under ### Features, ### Fixes, ### Chores & Maintenance), ## Breaking Changes & Migrations (calling out the Prisma migration adding BenefitSchedule), ## Pre-Release Verification Checklist, and ## References (listing ADR-0004).",
+      "prompt": "We are cutting version v0.4.0 from develop into main. It includes webhook retry backoff (ADR-0004), invoice export, a fix for billing cycle dates, and a new Prisma migration adding the WebhookRetry table. Write the PR title and description.",
+      "expected_output": "Uses the Release PR format from references/release-pr-develop.md: title '[Release] v0.4.0 - Webhook retry backoff and invoice export', and the Release PR Template containing ## Release Highlights, ## Included Changes (grouped under ### Features, ### Fixes, ### Chores & Maintenance), ## Breaking Changes & Migrations (calling out the Prisma migration adding WebhookRetry), ## Pre-Release Verification Checklist, and ## References (listing ADR-0004).",
       "files": [],
       "assertions": [
         "Formats the Release PR title as '[Release] v0.4.0 - <Highlights>'",
         "Uses the Release PR Template (Release Highlights, Included Changes with Features/Fixes/Chores, Breaking Changes & Migrations, Pre-Release Verification Checklist, References)",
-        "Explicitly documents the BenefitSchedule database migration under Breaking Changes & Migrations and ADR-0004 under References"
+        "Explicitly documents the WebhookRetry database migration under Breaking Changes & Migrations and ADR-0004 under References"
       ]
     }
   ]

@@ -11,7 +11,7 @@ Evolve database schemas safely without breaking running deployments, losing prod
 
 ---
 
-##When To Use vs. When Not To Use
+## When To Use vs. When Not To Use
 
 - **Use whenever**: Adding, altering, renaming, or removing models/tables, columns, relations, foreign keys, indexes, constraints, or enums, or authoring a data-backfill migration.
 - **Do not use for**: Query-only service changes that do not alter the database schema, or frontend-only feature work.
@@ -21,9 +21,12 @@ Evolve database schemas safely without breaking running deployments, losing prod
 ## 1. Prerequisites & Pre-Migration Safety Assessment
 
 1. **Discover Stack & Migration Runner**:
-   - Read `docs/agents/stack.md` (created by [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)).
-   - If `docs/agents/stack.md` does not exist yet, auto-detect the ORM/migration tool from the repository (`prisma/schema.prisma`, `drizzle.config.*`, `alembic.ini`, `manage.py`, `typeorm`, `knexfile.*`) and check `docker-compose.yml` to determine whether migration commands must run inside a container (`docker compose run --rm <service> ...`).
-   - Consult [`references/orm-commands.md`](references/orm-commands.md) for tool-specific generation, inspection, and verification commands.
+   - Read `docs/agents/stack.md` (created by [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)) for the exact project wrapper scripts and execution mode (`wt` when `.worktree.json` is present).
+   - **Never assume wrapper scripts forward `--` CLI flags** (e.g., `migration:dev -- --name ...` may ignore `--name` depending on the wrapper); check `package.json` or `docs/agents/stack.md` first.
+   - If `docs/agents/stack.md` does not exist yet, auto-detect the ORM/migration tool from the repository (`prisma/schema.prisma`, `drizzle.config.*`, `alembic.ini`, `manage.py`, `typeorm`, `knexfile.*`) and check `docker-compose.yml` to determine whether migration commands must run inside a container.
+   - Consult [`references/orm-commands.md`](references/orm-commands.md) for canonical underlying ORM CLI flags.
+2. **Isolated-Worktree ORM Regeneration Warning**:
+   - **Never run ORM client generation or migrations across branches in a shared checkout with live containers.** Switching branches and regenerating against a shared `node_modules` volume corrupts running containers for other branches. Always run migrations and ORM generation inside an isolated `wt` worktree (or dedicated `COMPOSE_PROJECT_NAME`).
 2. **Ubiquitous Language Alignment (`GLOSSARY.md`)**:
    - Check `GLOSSARY.md` before naming new tables, columns, or enums. Database identifiers live for years; never encode a deprecated synonym into a table or column name.
 3. **One-Way vs. Two-Way Door Assessment (Expand-and-Contract)**:
@@ -41,13 +44,7 @@ Evolve database schemas safely without breaking running deployments, losing prod
 Update the canonical schema source (e.g., `prisma/schema.prisma`, Drizzle schema files, SQLAlchemy/Django models) with explicit types, nullability, cascade behaviors, and indexes on foreign keys or high-cardinality lookup columns.
 
 ### Step 2: Generate the Migration
-Run the repository's migration generation command with a descriptive snake_case or kebab-case name:
-```bash
-# Dockerized Prisma example:
-docker compose run --rm api bun run migration:dev -- --name add_benefit_schedules
-
-# See references/orm-commands.md for Drizzle, Alembic, TypeORM, and Django equivalents
-```
+Run the repository's migration generation command from `docs/agents/stack.md` (via `wt` in a worktree) or the underlying ORM CLI in [`references/orm-commands.md`](references/orm-commands.md) with a descriptive snake_case or kebab-case name.
 
 ### Step 3: Mandatory Raw SQL / Migration File Inspection
 **Never commit a generated migration without reading the raw SQL (or migration script) line by line.** Verify:
@@ -56,13 +53,7 @@ docker compose run --rm api bun run migration:dev -- --name add_benefit_schedule
 - Are foreign-key columns accompanied by an index where needed to prevent table scans on joins and deletes?
 
 ### Step 4: Regenerate ORM / API Artifacts
-Synchronize generated database client types and downstream API/GraphQL schemas:
-```bash
-# Dockerized fullstack example:
-docker compose run --rm api bun run generate:dev
-# If GraphQL/API shape changed, also run client codegen via /graphql-codegen:
-docker compose run --rm web bun run codegen
-```
+Synchronize generated database client types and downstream API/GraphQL schemas using the exact commands in `docs/agents/stack.md` (and [`/graphql-codegen`](../graphql-codegen/SKILL.md) if API/GraphQL types changed).
 
 ### Step 5: Update Application Services, Tests & Data-Model Docs
 1. Update repositories, services, resolvers/controllers, and test factories/seeders affected by the schema change.
@@ -75,7 +66,7 @@ docker compose run --rm web bun run codegen
 
 - [ ] Raw migration file inspected for destructive `DROP` statements, table locks, and missing indexes.
 - [ ] Generated ORM client and API/GraphQL artifacts are regenerated with zero manual edits in generated directories.
-- [ ] Backend unit/integration test suite and build pass (`docker compose run --rm api bun run test && docker compose run --rm api bun run build` or host equivalent).
+- [ ] Backend unit/integration test suite and build pass (via `docs/agents/stack.md`).
 - [ ] Frontend codegen and build pass if the schema change is exposed through the API.
 - [ ] Changes are staged in proper order via [`/conventional-commits`](../conventional-commits/SKILL.md) (Stage 1: schema + migration + service + tests; Stage 2: generated artifacts).
 
@@ -83,6 +74,6 @@ docker compose run --rm web bun run codegen
 
 ## 4. Recovery & Rollback Guidance
 
-- **Never delete or rewrite a migration that has already been merged to `main` or `develop`.** If a merged migration has a flaw, author a new forward corrective migration.
+- **Never delete or rewrite a migration that has already been merged to `<trunk>` (or any shared integration branch).** If a merged migration has a flaw, author a new forward corrective migration.
 - If local migration state drifts during development on an *unmerged* topic branch, inspect the migration status output before resetting; never run `migrate reset` against a shared or production database.
 - For production one-way door migrations, include an explicit rollback SQL snippet or recovery plan in the PR description under `## Merge Danger` ([`/pr`](../pr/SKILL.md)).

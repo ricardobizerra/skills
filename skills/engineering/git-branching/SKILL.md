@@ -1,36 +1,35 @@
 ---
 name: git-branching
-description: Verify repository state before any edit, gate on in-progress git operations, synchronize local trunk (main) with origin via --ff-only, cut canonical topic branches (feature/, fix/, chore/, refactor/, docs/, test/, perf/) that never track the trunk, sync topic branches with trunk via pull (--no-rebase), push validated topic branches to origin, and promote mature topics into develop or trunk upon confirmation. Make sure to use this skill whenever starting a new coding task, feature, bug fix, refactor, or branch switch, before modifying any code.
+description: Verify repository state and worktree isolation before any edit, gate on in-progress git operations, synchronize local <trunk> (default main) with origin via --ff-only, cut canonical topic branches (feature/, fix/, chore/, refactor/, docs/, test/, perf/) that never track <trunk>, sync topic branches via pull (--no-rebase, never --no-verify), push validated topic branches, and promote to <trunk> (or opt-in develop). Make sure to use this skill whenever starting a new coding task, feature, bug fix, refactor, or branch switch, before modifying any code.
 ---
 
 # Git Branching Strategy & Lifecycle Workflow
 
 ## Purpose
 
-Enforce disciplined, trunk-based branch management across any software repository. All coding tasks execute on short-lived, **Canonical Topic Branches** cut from a **verified-synchronized local trunk (`main`)**, push to `origin/<prefix>/<slug>` once validated, and promote either into an intermediate **`develop`** integration branch (two-branch topology) or directly via pull request to **`main`** (single-trunk topology).
+Enforce disciplined, trunk-based branch management across any software repository. All coding tasks execute on short-lived, **Canonical Topic Branches** cut from a **verified-synchronized local `<trunk>`** (default `main`), push to `origin/<prefix>/<slug>` once validated, and open a Pull Request targeting `<trunk>` (**single-trunk topology**, the default). Repositories that explicitly configure an intermediate `develop` integration lane use [references/develop-topology.md](references/develop-topology.md).
 
 ### Configuration Discovery (`docs/agents/git-workflow.md`)
 
 1. If `docs/agents/git-workflow.md` exists (created by [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)), read it for:
-   - The **trunk branch name** (defaults to `main`, or `master` in legacy repos).
-   - The **promotion topology**: **two-branch (`main` + `develop`)** vs. **single-trunk (`main` only)**.
-   - Any optional repo-specific branch audit script (e.g., `bun run git:check` or `npm run git:check`).
-2. If `docs/agents/git-workflow.md` does not exist yet, auto-detect by running `git branch -a`:
-   - If `origin/develop` or local `develop` exists, use the **two-branch (`main` + `develop`)** topology.
-   - Otherwise, use the **single-trunk (`main` only)** topology.
+   - The **`<trunk>` branch name** (defaults to `main`, or `master` in legacy repos).
+   - The **promotion topology**: **single-trunk (`<trunk>` only, default)** or opt-in **two-branch (`<trunk>` + `develop`)**. When two-branch is explicitly configured, load [references/develop-topology.md](references/develop-topology.md).
+   - Any **`allowed_automated_branches`** whitelist (e.g., `agent/skills-update` for Rolling Ratchet automation).
+   - Any optional repo-specific branch audit script (e.g., `<pkg-manager> run git:check`).
+2. If `docs/agents/git-workflow.md` does not exist yet, default to **single-trunk (`<trunk>` only)** (do not switch to two-branch mode merely because a stale `develop` branch exists).
 
 ---
 
 ## The Golden Rules
 
-1. **Never edit, commit, or push directly on `main`** — with exactly one named exception: the emergency production hotfix cherry-pick in Step 7. Direct commits on `main` bypass review and CI, and pollute the local base that future topic branches cut from.
-2. **Synchronize local `main`, then branch from it.** Never cut a topic branch directly from `origin/main` or `develop` (unless explicitly instructed by the user). Running `git checkout -b <slug> origin/main` auto-configures the new branch's upstream to `origin/main`, turning a later `git push` into an accidental push to trunk. Always run `git fetch origin main` + `git merge --ff-only origin/main` on local `main` first, then branch from local `main` (Step 3).
-3. **A topic branch must never track the trunk or `develop`.** Immediately after creating a branch, assert that `<branch>@{upstream}` does not resolve.
+1. **Never edit, commit, or push directly on `<trunk>`** — with exactly one named exception: the emergency production hotfix cherry-pick in Step 7. Direct commits on `<trunk>` bypass review and CI, and pollute the local base that future topic branches cut from.
+2. **Synchronize local `<trunk>`, then branch from it.** Never cut a topic branch directly from `origin/<trunk>` (unless explicitly instructed by the user). Running `git checkout -b <slug> origin/<trunk>` auto-configures the new branch's upstream to `origin/<trunk>`, turning a later `git push` into an accidental push to trunk. Always run `git fetch origin <trunk>` + `git merge --ff-only origin/<trunk>` on local `<trunk>` first, then branch from local `<trunk>` (Step 3).
+3. **A topic branch must never track `<trunk>`.** Immediately after creating a branch, assert that `<branch>@{upstream}` does not resolve.
 4. **Clean tree gate**: never switch branches with uncommitted *tracked* modifications. Untracked files are classified separately, not automatically blocked, and never deleted with `git clean -fd` (Step 2).
-5. **Sync from `main` via pull, never rebase or force-push**: bring upstream `main` advances onto a topic branch via `git pull --no-rebase origin main` (Step 5). Because topic branches are pushed to `origin`, rebasing rewrites remote history and requires force-pushing (`--force`, `--force-with-lease`), which is forbidden across all branches. In two-branch repos, never merge `develop` into a topic branch.
+5. **Sync from `<trunk>` via pull, never rebase, force-push, or `--no-verify`**: bring upstream `<trunk>` advances onto a topic branch via `git pull --no-rebase origin <trunk>` (Step 5). Because topic branches are pushed to `origin`, rebasing rewrites remote history and requires force-pushing (`--force`, `--force-with-lease`), which is forbidden across all branches. **Never pass `--no-verify`** on merge/sync commits; if a pre-commit hook fails (e.g., missing host `node` PATH or pre-existing branch errors), fix the hook/PATH or defer the sync.
 6. **Promotion requires confirmation**:
-   - In **two-branch (`main` + `develop`)** repos: mature topic branches merge into `develop` via `git merge --no-ff <branch>` and push to `origin/develop` **only** after explicit user confirmation (Step 6). Do not emit PR title/body boilerplate on routine topic completion; generate PR details only on-demand (e.g., Release PR `develop` → `main`, urgent bypass PR, or `/pr`).
-   - In **single-trunk (`main` only)** repos: push the validated topic branch (`git push -u origin <prefix>/<slug>`) and ask the user whether to open/format a Pull Request targeting `main` via [`/pr`](../pr/SKILL.md).
+   - In **single-trunk (`<trunk>` only, default)** repos: push the validated topic branch (`git push -u origin <prefix>/<slug>`) and ask the user whether to open/format a Pull Request targeting `<trunk>` via [`/pr`](../pr/SKILL.md).
+   - In **opt-in two-branch (`<trunk>` + `develop`)** repos: follow [references/develop-topology.md](references/develop-topology.md).
 
 ---
 
@@ -97,9 +96,15 @@ If any signal is present, **stop immediately**. Report the operation type and an
 - **Never offer or run `git reset --hard` or `git clean -fd` while an operation is in progress.**
 - **Never run `--continue` or `--abort` autonomously.** The user decides; the agent reports.
 
-### Step 0.3: Advisory Branch Audit (If Configured)
+### Step 0.3: Worktree & Container Isolation Check
 
-If the repository defines a branch audit script in `package.json` or `docs/agents/git-workflow.md` (such as `bun run git:check` or `npm run git:check`), run it as an advisory check to surface non-canonical branch names or topic branches tracking the trunk. Report findings without renaming historical branches automatically.
+Check if running inside a secondary git worktree (`.worktree.json` exists, or `git rev-parse --git-common-dir` differs from `git rev-parse --git-dir`):
+- If the repository defines a `wt` worktree helper in `docs/agents/stack.md`, route all Docker/service commands through it instead of running bare `docker compose` commands.
+- On T3-native or bare `git worktree` checkouts that use Docker Compose, verify an isolated `.env` with a unique `COMPOSE_PROJECT_NAME` is configured **before** running any container command to prevent shared `node_modules` or DB volume corruption.
+
+### Step 0.4: Advisory Branch Audit (If Configured)
+
+If the repository defines a branch audit script in `package.json` or `docs/agents/git-workflow.md` (such as `<pkg-manager> run git:check`), run it as an advisory check to surface non-canonical branch names or topic branches tracking `<trunk>`. Report findings without renaming historical branches automatically.
 
 ---
 
@@ -107,7 +112,7 @@ If the repository defines a branch audit script in `package.json` or `docs/agent
 
 Inspect with `git branch --show-current` and `git status -s`. There are three possible states:
 
-### State A — On `main` (Trunk)
+### State A — On `<trunk>` (Default: `main`)
 
 Proceed to Step 2.
 
@@ -125,13 +130,13 @@ git rev-parse HEAD    # drift baseline for Step 4 and Step 8
 
 ```bash
 git branch --show-current
-git rev-list --count origin/main..HEAD          # unique commits ahead of trunk
-git log --oneline origin/main..HEAD | head -20  # summary of branch commits
-git branch --merged main | grep -Fx "$(git branch --show-current)" && echo "already merged" || echo "not merged"
+git rev-list --count origin/<trunk>..HEAD          # unique commits ahead of trunk
+git log --oneline origin/<trunk>..HEAD | head -20  # summary of branch commits
+git branch --merged <trunk> | grep -Fx "$(git branch --show-current)" && echo "already merged" || echo "not merged"
 git status -s
 ```
 
-Then ask the user **one question**: **continue on this branch, or cut a new branch from local `main`?**
+Then ask the user **one question**: **continue on this branch, or cut a new branch from local `<trunk>`?**
 - Any uncommitted tracked modifications route through Step 2 before switching.
 
 ---
@@ -177,27 +182,27 @@ Stashing without a traceable label and return check silently orphans work:
 
 ---
 
-## Step 3: Synchronize Local `main`, Then Cut the Topic Branch
+## Step 3: Synchronize Local `<trunk>`, Then Cut the Topic Branch
 
-**Never run `git checkout -b <slug> origin/main`.** That command sets `<slug>@{upstream}` to `origin/main`, creating a severe publishing hazard under `push.default=upstream`, `git push origin HEAD:main`, or IDE push buttons.
+**Never run `git checkout -b <slug> origin/<trunk>`.** That command sets `<slug>@{upstream}` to `origin/<trunk>`, creating a severe publishing hazard under `push.default=upstream`, `git push origin HEAD:<trunk>`, or IDE push buttons.
 
 ```bash
-# 1. Synchronize local main with origin/main
-git fetch origin main
-git checkout main
-git merge --ff-only origin/main
+# 1. Synchronize local <trunk> with origin/<trunk>
+git fetch origin <trunk>
+git checkout <trunk>
+git merge --ff-only origin/<trunk>
 
-# 2. Cut the topic branch from verified local main
-git checkout -b <prefix>/<slug> main
+# 2. Cut the topic branch from verified local <trunk>
+git checkout -b <prefix>/<slug> <trunk>
 ```
 
 ### Step 3.1: Handle Divergence as a Protective Failure
 
-If `git merge --ff-only origin/main` fails, local `main` contains commits that `origin/main` does not. **Halt immediately. Never auto-reset local `main`**, because local-only commits on `main` would be lost. Report:
+If `git merge --ff-only origin/<trunk>` fails, local `<trunk>` contains commits that `origin/<trunk>` does not. **Halt immediately. Never auto-reset local `<trunk>`**, because local-only commits on `<trunk>` would be lost. Report:
 
 ```bash
-git rev-list --left-right --count origin/main...main
-git log --oneline origin/main..main
+git rev-list --left-right --count origin/<trunk>...<trunk>
+git log --oneline origin/<trunk>..<trunk>
 ```
 
 Ask the user how to reconcile (push, reset, or cherry-pick onto a topic branch).
@@ -206,14 +211,14 @@ Ask the user how to reconcile (push, reset, or cherry-pick onto a topic branch).
 
 ```bash
 git rev-parse --abbrev-ref <prefix>/<slug>@{upstream}   # MUST fail ("no upstream configured")
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && echo "base OK" || echo "BASE MISMATCH"
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/<trunk>)" ] && echo "base OK" || echo "BASE MISMATCH"
 ```
 
-If `<prefix>/<slug>@{upstream}` resolves (e.g., someone ran `git checkout -b ... origin/main`), unset it immediately (`git branch --unset-upstream`) or recreate the branch from local `main`, and verify `base OK`.
+If `<prefix>/<slug>@{upstream}` resolves (e.g., someone ran `git checkout -b ... origin/<trunk>`), unset it immediately (`git branch --unset-upstream`) or recreate the branch from local `<trunk>`, and verify `base OK`.
 
 ### Step 3.3: Transition Linked Issue Tracker Ticket (`In Progress`)
-If the repository tracks issues (see `docs/agents/issue-tracker.md` if present):
-1. Resolve any linked issue key (e.g., `RIC-n`, `LIN-n`, `#n`) from the user prompt (or a single unambiguous match in open `Backlog`/`Todo` tickets). If no matching ticket exists, silently skip issue-tracker transitions.
+If the repository tracks issues (see `docs/agents/issue-tracker.md` if present; Linear is supported natively alongside GitHub/GitLab):
+1. Resolve any linked issue key (e.g., `PROJ-123`, `#42`) from the user prompt (or a single unambiguous match in open `Backlog`/`Todo` tickets). If no matching ticket exists, silently skip issue-tracker transitions.
 2. Transition the ticket to `In Progress` (when the tracker supports `In Progress` / started states).
 3. If the ticket has a parent umbrella issue in `Backlog` or `Todo`, move the parent umbrella to `In Progress` as well.
 
@@ -222,14 +227,15 @@ If the repository tracks issues (see `docs/agents/issue-tracker.md` if present):
 | Prefix | Use When | Example |
 | :--- | :--- | :--- |
 | `feature/` | Adding a new capability, endpoint, screen, or domain feature | `feature/billing-webhook-retries` |
-| `fix/` | Correcting a bug, calculation error, or UI defect | `fix/card-cycle-dates` |
+| `fix/` | Correcting a bug, calculation error, or UI defect | `fix/invoice-due-dates` |
 | `chore/` | Tooling, codegen, dependency upgrades, CI/Docker config | `chore/update-eslint-config` |
 | `refactor/` | Structural code changes without functional modification | `refactor/extract-invoice-service` |
 | `docs/` | Documentation, ADR records, glossary, or agent skill updates | `docs/adr-event-sourcing` |
 | `test/` | Adding or updating unit, integration, or E2E test suites | `test/checkout-playwright-specs` |
-| `perf/` | Performance optimizations or query/render overhead reductions | `perf/virtualize-ledger-table` |
+| `perf/` | Performance optimizations or query/render overhead reductions | `perf/virtualize-data-table` |
 
-- **Disallowed aliases**: `feat/`, `bugfix/`, `hotfix/`, `agent/`, `agents/`, `wip/`, `temp/`, `staging`. (Long-lived automation branches such as a Rolling Ratchet branch must be explicitly whitelisted in `docs/agents/git-workflow.md`.)
+- **Disallowed aliases**: `feat/`, `bugfix/`, `hotfix/`, `wip/`, `temp/`, `staging`.
+- **Automated factory branches**: Automated branches (such as `agent/skills-update` or `chore/dependency-security-updates`) are allowed **only** when explicitly whitelisted under `allowed_automated_branches` in `docs/agents/git-workflow.md`.
 
 ---
 
@@ -248,72 +254,52 @@ If `HEAD` changed unexpectedly, a new in-progress git operation appeared, or the
 
 ---
 
-## Step 5: In-Flight Synchronization (`git pull --no-rebase origin main`)
+## Step 5: In-Flight Synchronization (`git pull --no-rebase origin <trunk>`)
 
-When `origin/main` advances while a topic branch is in flight:
+When `origin/<trunk>` advances while a topic branch is in flight:
 
-1. **First check containment** — verify whether the current branch was already merged into `origin/main`:
+1. **First check containment** — verify whether the current branch was already merged into `origin/<trunk>`:
    ```bash
-   git fetch origin main
-   git merge-base --is-ancestor HEAD origin/main && echo "CONTAINED - HALT" || echo "safe to sync"
+   git fetch origin <trunk>
+   git merge-base --is-ancestor HEAD origin/<trunk> && echo "CONTAINED - HALT" || echo "safe to sync"
    ```
-   If `git merge-base --is-ancestor HEAD origin/main` exits 0 (`CONTAINED - HALT`), the branch's commits are already in `origin/main`. **Halt immediately**, inform the user that the branch is already merged into `main`, and offer post-merge branch cleanup (Step 8.5) instead of syncing or rebasing.
-2. **Merge pull (`--no-rebase`)** — when not contained, bring `origin/main` onto the topic branch via a merge commit:
+   If `git merge-base --is-ancestor HEAD origin/<trunk>` exits 0 (`CONTAINED - HALT`), the branch's commits are already in `origin/<trunk>`. **Halt immediately**, inform the user that the branch is already merged into `<trunk>`, and offer post-merge branch cleanup (Step 8.5) instead of syncing or rebasing.
+2. **Merge pull (`--no-rebase`)** — when not contained, bring `origin/<trunk>` onto the topic branch via a merge commit:
    ```bash
-   git pull --no-rebase origin main
+   git pull --no-rebase origin <trunk>
    ```
-   Never rebase a topic branch, never force-push, and never merge `develop` into a topic branch.
-3. **If merge conflicts occur**: resolve trivial conflicts (or halt and ask the user if non-trivial), `git add <files>`, `git commit --no-edit`, and re-run the validation gates.
+   Never rebase a topic branch, never force-push, and **never pass `git commit --no-verify`**.
+3. **If merge conflicts occur**: resolve trivial conflicts (or halt and ask the user if non-trivial), `git add <files>`, `git commit --no-edit` (without `--no-verify`), and re-run the validation gates. If a pre-commit hook fails due to missing host `node` PATH or pre-existing branch errors, fix the hook/PATH or defer the sync.
 
 ---
 
-## Step 6: Promote Mature Topic to `develop` (Two-Branch Topology Only)
+## Step 6: Opt-In Two-Branch Promotion (`develop`)
 
-When the repository uses an intermediate `develop` integration branch:
-
-1. **Confirm Maturity**: After pushing the validated topic branch (Step 8.3), ask the user:
-   `"Should I merge <prefix>/<slug> into develop and push origin/develop?"`
-   **Never merge into `develop` or commit on `develop` autonomously** without user confirmation.
-2. **Execute Non-Fast-Forward Merge & Push**:
-   ```bash
-   git checkout develop
-   git pull --ff-only origin develop
-   # Include (<issue-key>) when linked to issue-tracker tickets (never put issue keys in branch names):
-   git merge --no-ff <prefix>/<slug> -m "Merge branch '<prefix>/<slug>' into develop (<issue-key>)"
-   git push origin develop
-   ```
-   *(Omit `(<issue-key>)` if the topic has no linked issue.)*
-3. **Transition Linked Issue Tracker Ticket (`In Review`)**:
-   - If the topic is linked to an issue key and `docs/agents/issue-tracker.md` defines an `In Review` state, transition the ticket to `In Review`.
-   - If the ticket has a parent umbrella issue, inspect its sibling sub-issues; once every non-canceled sibling is in `In Review` or `Done`, move the parent umbrella to `In Review`.
-4. **Conflict Handling**: If `git merge --no-ff` conflicts on `develop`, **halt immediately**, report the conflicting files, and offer `git merge --abort`.
+Only applicable when `docs/agents/git-workflow.md` explicitly opts into a `develop` integration lane; see [references/develop-topology.md](references/develop-topology.md). In single-trunk repositories (default), skip Step 6 and proceed via Step 8.
 
 ---
 
 ## Step 7: Emergency Production Hotfix (Single Enumerated Exception to Golden Rule 1)
 
-Golden Rule 1 forbids committing on `main`. This is the **only sanctioned exception**, and all three conditions must hold:
+Golden Rule 1 forbids committing on `<trunk>`. This is the **only sanctioned exception**, and all three conditions must hold:
 
 1. The branch uses the canonical `fix/<topic>` prefix (never `hotfix/`).
 2. The branch is cut from the deployed release tag (`tags/<release-tag>`).
-3. The direct commit to `main` is a `git cherry-pick` executed **only after** the hotfix branch has been validated and released:
+3. The direct commit to `<trunk>` is a `git cherry-pick` executed **only after** the hotfix branch has been validated and released:
 
 ```bash
 git fetch --tags
 git checkout -b fix/<topic> tags/<release-tag>
 # Implement minimal fix, run full verification gates, commit via Conventional Commits
 
-# After the hotfix is validated/released, backport to main:
-git checkout main
-git merge --ff-only origin/main
-git cherry-pick <hotfix-commit-sha>   # <-- the only sanctioned direct commit on main
-git push origin main
-
-# If the repo uses develop, back-merge main into develop:
-git checkout develop
-git merge --no-ff main
-git push origin develop
+# After the hotfix is validated/released, backport to <trunk>:
+git checkout <trunk>
+git merge --ff-only origin/<trunk>
+git cherry-pick <hotfix-commit-sha>   # <-- the only sanctioned direct commit on <trunk>
+git push origin <trunk>
 ```
+
+*(If the repo opts into `develop`, back-merge `<trunk>` into `develop` per [references/develop-topology.md](references/develop-topology.md).)*
 
 ---
 
@@ -324,7 +310,7 @@ When all staged atomic commits pass on a topic branch:
 ### Step 8.1: Verify Commit Set & Drift Baseline
 ```bash
 git rev-parse HEAD
-git log --oneline origin/main..HEAD
+git log --oneline origin/<trunk>..HEAD
 ```
 
 ### Step 8.2: Surface Stash Inventory
@@ -334,27 +320,25 @@ git stash list --format='%gd | %s'
 Flag any orphaned stash entries whose branch no longer exists.
 
 ### Step 8.3: Run Full Verification & Push Topic Branch
-Ensure full verification ([`/verify`](../verify/SKILL.md)) has passed on the clean working tree for the exact `HEAD` commit. Then push the topic branch and set its upstream to the matching remote topic branch:
+Ensure full verification ([`/verify`](../verify/SKILL.md)) and cold code review ([`/code-review`](../code-review/SKILL.md)) have passed on the exact `HEAD` commit. Then push the topic branch and set its upstream to the matching remote topic branch:
 
 ```bash
 git push -u origin <prefix>/<slug>
 ```
 
-- **Two-branch (`main` + `develop`) repos**: Ask `"Should I merge <prefix>/<slug> into develop and push origin/develop?"` Do **not** emit PR title/body boilerplate on routine topic completion; provide PR details only on-demand (Step 8.4).
-- **Single-trunk (`main` only) repos**: Ask whether to open or format the Pull Request targeting `main` using [`/pr`](../pr/SKILL.md).
+- **Single-trunk (`<trunk>` only, default)**: Ask whether to open or format the Pull Request targeting `<trunk>` using [`/pr`](../pr/SKILL.md).
+- **Opt-in two-branch (`<trunk>` + `develop`)**: Follow [references/develop-topology.md](references/develop-topology.md).
 
 ### Step 8.4: On-Demand Pull Request Details
-When the user requests a PR (a topic PR to `main`, an urgent bypass PR, or a `develop` → `main` Release PR), invoke [`/pr`](../pr/SKILL.md) to generate the canonical bracketed title (`[<Prefix>] <Imperative description>` or `[Release] vX.Y.Z - <Highlights>`) and the 5-section Topic or Release PR body.
+When the user requests a PR (a topic PR to `<trunk>`, or an opt-in Release PR), invoke [`/pr`](../pr/SKILL.md) to generate the canonical bracketed title and the 5-section Topic or Release PR body.
 
 ### Step 8.5: Post-Merge Cleanup
-After a branch is merged into `main`:
+After a branch is merged into `<trunk>`:
 
 ```bash
-git checkout main
-git merge --ff-only origin/main    # keep local main synchronized for the next cut
+git checkout <trunk>
+git merge --ff-only origin/<trunk>    # keep local <trunk> synchronized for the next cut
 git fetch --tags
-# If the repo uses develop, keep develop synchronized with main:
-# git checkout develop && (git merge --ff-only main 2>/dev/null || git merge --no-ff main) && git push origin develop
 git branch -d <prefix>/<slug>
 git remote prune origin
 ```

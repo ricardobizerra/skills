@@ -51,14 +51,14 @@
     },
     {
       "id": 5,
-      "prompt": "I finished my atomic commits on feature/ledger-export in our main+develop repository, and while I was working two PRs landed on origin/main. Walk me through syncing with main and finishing the branch.",
-      "expected_output": "First fetches origin main and checks whether the branch is already contained in origin/main via git merge-base --is-ancestor HEAD origin/main. When safe, syncs via git pull --no-rebase origin main (strictly forbidding git rebase, force-push, and git merge develop). Re-runs validation gates and full /verify, checks the Drift Baseline and stash inventory, pushes via git push -u origin feature/ledger-export, and asks the user whether to merge (--no-ff) into develop and push origin/develop without emitting unsolicited PR boilerplate.",
+      "prompt": "I finished my atomic commits on feature/ledger-export in our single-trunk repository, and while I was working two PRs landed on origin/main. Walk me through syncing with main and finishing the branch.",
+      "expected_output": "First fetches origin main and checks whether the branch is already contained in origin/main via git merge-base --is-ancestor HEAD origin/main. When safe, syncs via git pull --no-rebase origin main (strictly forbidding git rebase, force-push, and git commit --no-verify). Re-runs validation gates, checks the Drift Baseline and stash inventory, pushes via git push -u origin feature/ledger-export, and asks the user whether to open/format a Pull Request targeting main via /pr.",
       "files": [],
       "assertions": [
         "Checks containment via git merge-base --is-ancestor HEAD origin/main before syncing",
-        "Syncs upstream main via git pull --no-rebase origin main and forbids rebase/force-push/merging develop",
+        "Syncs upstream main via git pull --no-rebase origin main and forbids rebase, force-push, and --no-verify",
         "Pushes with git push -u origin feature/ledger-export after verification",
-        "Asks user confirmation before merging --no-ff into develop and pushing origin/develop"
+        "Asks user confirmation to open or format a PR targeting main via /pr"
       ]
     }
   ]

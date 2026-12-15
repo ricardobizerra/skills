@@ -50,20 +50,17 @@ Stage, validate, and commit changes in dependency order (skipping stages with no
 # Verification & Review Governance
 
 ## Verification Gates (`/verify`)
-1. **Static Gates**: `<bun run lint && bun run typecheck && bun run build>`
-2. **Unit & Integration Suite**: `<bun test>`
-3. **Smoke Probe** (if web/API server): `node .agents/skills/verify/scripts/verify-smoke.mjs --url http://localhost:3000`
-4. **End-to-End Suite (Zero Retries)**: `<npx playwright test --retries=0>` (if E2E configured)
+1. **Preflight Hooks**: `<arch-or-integrity-cmd>` (if present)
+2. **Static Gates**: `<bun run lint && bun run typecheck && bun run build>`
+3. **Unit & Integration Suite**: `<bun test>`
+4. **Smoke Probe** (if web/API server): `node <path-to-verify-skill>/scripts/verify-smoke.mjs --config .smoke.json` (or `--url http://localhost:3000`)
+5. **End-to-End Suite (Zero Retries)**: `<npx playwright test --retries=0>` (worker cap: `<--workers=1 | --workers=2>`)
 
 ## Immutable Default-Branch Review Policy (`/code-review`)
 - **Default Branch**: `origin/main`
 - **Immutable Standards Files**: Read `REVIEW.md`, `CODING_STANDARDS.md`, or `CONTRIBUTING.md` from `origin/main` via `git show origin/main:<file>` when present.
-- **Protected Verification Paths**:
-  - `REVIEW.md`, `CODING_STANDARDS.md`, `AGENTS.md`, `CLAUDE.md`
-  - `.github/**`, `.husky/**`, `.githooks/**`
-  - `playwright.config.*`, `vitest.config.*`, `jest.config.*`, `eslint.config.*`, `tsconfig*.json`
-  - `.agents/skills/{verify,code-review,testing,pr,git-branching,conventional-commits}/**`
-- **Zero-Flakiness Rules**: `retries: 0`, zero `.skip`/`.only`/`.todo`, zero arbitrary `sleep`/`waitForTimeout`, "Check the Check" failure verification, and a strict **3-Round Fix Cap**.
+- **Protected Verification Paths**: Defined in `origin/main:REVIEW.md` (CI/hook configs, linter/test runner configs, governance docs, and core skills). Targeted CI/infra fixes require an explicit `HIGH RISK` flag and human Code Owner sign-off.
+- **Zero-Flakiness Rules**: `retries: 0`, zero `.skip`/`.only`/`.todo`, zero arbitrary `sleep`/`waitForTimeout`, **No Single-Spec Alibi** on full-suite failures, TDD "Check the Check" in `/testing`, and a strict **3-Round Fix Cap**.
 ```
 
 ---
@@ -74,8 +71,9 @@ Stage, validate, and commit changes in dependency order (skipping stages with no
 # Git Workflow & Branching Topology
 
 - **Trunk Branch**: `main` (never edit, commit, or push directly on `main`).
-- **Integration Branch**: `<develop | none (single-trunk)>`
+- **Promotion Topology**: `single-trunk` (default; set to `two-branch` only if opting into `develop`).
+- **Allowed Automated Branches**: `[]`
 - **Branch Creation**: `git fetch origin main && git checkout main && git merge --ff-only origin/main && git checkout -b <prefix>/<slug> main`. Assert `<branch>@{upstream}` does not resolve.
-- **In-Flight Sync**: `git pull --no-rebase origin main` (never rebase published branches, never force-push).
+- **In-Flight Sync**: `git pull --no-rebase origin main` (never rebase published branches, never force-push, and never pass `git commit --no-verify`).
 - **Canonical Prefixes**: `feature/`, `fix/`, `chore/`, `refactor/`, `docs/`, `test/`, `perf/`.
 ```

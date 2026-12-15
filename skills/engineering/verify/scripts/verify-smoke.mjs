@@ -8,14 +8,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const SLUG_RE = /^[a-zA-Z0-9._-]+$/;
-const DEFAULT_CSRF_HEADER = { 'x-requested-with': 'XmlHttpRequest', 'content-type': 'application/json' };
 const GQL_HEALTH_QUERY = JSON.stringify({ query: 'query HealthCheck { __typename }' });
 
 export function parseCliArgs(argv = process.argv.slice(2)) {
   const parsed = {
     urls: [],
     graphqlUrls: [],
-    csrfHeader: 'x-requested-with:XmlHttpRequest',
+    csrfHeader: null,
     timeoutMs: null,
     pollIntervalMs: null,
     configPath: null,
@@ -48,13 +47,32 @@ export function parseCliArgs(argv = process.argv.slice(2)) {
 }
 
 export function parseHeaderPair(headerStr) {
-  if (!headerStr || typeof headerStr !== 'string') return { ...DEFAULT_CSRF_HEADER };
+  if (!headerStr || typeof headerStr !== 'string') return { 'content-type': 'application/json' };
   const idx = headerStr.indexOf(':');
-  if (idx === -1) return { ...DEFAULT_CSRF_HEADER };
+  if (idx === -1) return { 'content-type': 'application/json' };
   const key = headerStr.slice(0, idx).trim().toLowerCase();
   const val = headerStr.slice(idx + 1).trim();
-  if (!key || !val) return { ...DEFAULT_CSRF_HEADER };
+  if (!key || !val) return { 'content-type': 'application/json' };
   return { [key]: val, 'content-type': 'application/json' };
+}
+
+export function resolveComposeProject(rootDir = process.cwd()) {
+  if (process.env.COMPOSE_PROJECT_NAME && SLUG_RE.test(process.env.COMPOSE_PROJECT_NAME)) {
+    return process.env.COMPOSE_PROJECT_NAME;
+  }
+  const wtPath = resolve(rootDir, '.worktree.json');
+  if (existsSync(wtPath)) {
+    try {
+      const wt = JSON.parse(readFileSync(wtPath, 'utf8'));
+      const candidate = wt.composeProject || wt.name;
+      if (candidate && SLUG_RE.test(candidate)) {
+        return candidate;
+      }
+    } catch {
+      // Ignore malformed .worktree.json
+    }
+  }
+  return null;
 }
 
 export function resolveEndpoints(rootDir = process.cwd(), cliArgs = {}) {
@@ -62,78 +80,34 @@ export function resolveEndpoints(rootDir = process.cwd(), cliArgs = {}) {
     ? resolve(rootDir, cliArgs.configPath)
     : resolve(rootDir, '.smoke.json');
 
+  const composeProject = resolveComposeProject(rootDir);
+
   if (existsSync(smokeConfigPath)) {
+    let cfg;
     try {
-      const cfg = JSON.parse(readFileSync(smokeConfigPath, 'utf8'));
-      return {
-        appName: cfg.appName || 'app',
-        webBaseUrl: cfg.webBaseUrl || null,
-        apiBaseUrl: cfg.apiBaseUrl || null,
-        customProbes: Array.isArray(cfg.probes) ? cfg.probes : null,
-        timeoutMs: cfg.timeoutMs || null,
-        pollIntervalMs: cfg.pollIntervalMs || null,
-      };
-    } catch {
-      // Fall back to .worktree.json / .env
+      cfg = JSON.parse(readFileSync(smokeConfigPath, 'utf8'));
+    } catch (err) {
+      throw new Error(`Invalid JSON in smoke config (${smokeConfigPath}): ${err.message}`);
     }
+    return {
+      appName: cfg.appName || composeProject || 'app-stack',
+      composeProject,
+      customProbes: Array.isArray(cfg.probes) ? cfg.probes : null,
+      timeoutMs: cfg.timeoutMs || null,
+      pollIntervalMs: cfg.pollIntervalMs || null,
+    };
   }
-
-  const wtPath = resolve(rootDir, '.worktree.json');
-  let webPort = 3002;
-  let apiPort = 3333;
-  let appName = 'app-stack';
-
-  if (existsSync(wtPath)) {
-    try {
-      const wt = JSON.parse(readFileSync(wtPath, 'utf8'));
-      if (wt.name && SLUG_RE.test(wt.name)) {
-        appName = wt.name;
-      }
-      if (wt.webPort && Number.isInteger(wt.webPort) && wt.webPort > 0 && wt.webPort < 65536) {
-        webPort = wt.webPort;
-      }
-      if (wt.apiPort && Number.isInteger(wt.apiPort) && wt.apiPort > 0 && wt.apiPort < 65536) {
-        apiPort = wt.apiPort;
-      }
-    } catch {
-      // Fall back to .env
-    }
-  } else {
-    const envPath = resolve(rootDir, '.env');
-    if (existsSync(envPath)) {
-      try {
-        const envContent = readFileSync(envPath, 'utf8');
-        for (const line of envContent.split('\n')) {
-          const match = line.match(/^\s*(PORT|API_PORT|DEV_PORT|WEB_PORT|APP_NAME)\s*=\s*(.*?)\s*$/);
-          if (match) {
-            const [, key, val] = match;
-            const cleaned = val.replace(/^["']|["']$/g, '');
-            if (key === 'PORT' || key === 'API_PORT') apiPort = parseInt(cleaned, 10) || apiPort;
-            if (key === 'DEV_PORT' || key === 'WEB_PORT') webPort = parseInt(cleaned, 10) || webPort;
-            if (key === 'APP_NAME' && SLUG_RE.test(cleaned)) appName = cleaned;
-          }
-        }
-      } catch {
-        // Fall back to defaults
-      }
-    }
-  }
-
-  const isDocker = existsSync('/.dockerenv');
-  const defaultWebHost = isDocker && !existsSync(wtPath) ? 'web' : 'localhost';
-  const defaultApiHost = isDocker && !existsSync(wtPath) ? 'api' : 'localhost';
 
   return {
-    appName,
-    webBaseUrl: process.env.WEB_BASE_URL || `http://${defaultWebHost}:${webPort}`,
-    apiBaseUrl: process.env.API_BASE_URL || `http://${defaultApiHost}:${apiPort}`,
+    appName: composeProject || 'app-stack',
+    composeProject,
     customProbes: null,
     timeoutMs: null,
     pollIntervalMs: null,
   };
 }
 
-export function buildProbes({ webBaseUrl, apiBaseUrl, customProbes = null, cliArgs = {} }) {
+export function buildProbes({ customProbes = null, cliArgs = {} }) {
   const csrfHeaders = parseHeaderPair(cliArgs.csrfHeader);
 
   if (
@@ -188,46 +162,9 @@ export function buildProbes({ webBaseUrl, apiBaseUrl, customProbes = null, cliAr
     });
   }
 
-  return [
-    {
-      name: 'Web Landing Page',
-      url: `${webBaseUrl}/`,
-      method: 'GET',
-      headers: {},
-      validate: (res) => res.status === 200 || res.status === 307 || res.status === 302,
-    },
-    {
-      name: 'API GraphQL Schema Introspection',
-      url: `${apiBaseUrl}/graphql`,
-      method: 'POST',
-      headers: csrfHeaders,
-      body: GQL_HEALTH_QUERY,
-      validate: async (res) => {
-        if (res.status !== 200) return false;
-        const data = await res.json();
-        return data?.data?.__typename !== undefined;
-      },
-    },
-    {
-      name: 'Web Login Route',
-      url: `${webBaseUrl}/login`,
-      method: 'GET',
-      headers: {},
-      validate: (res) => res.status === 200,
-    },
-    {
-      name: 'Web Proxy GraphQL Endpoint',
-      url: `${webBaseUrl}/api/graphql`,
-      method: 'POST',
-      headers: csrfHeaders,
-      body: GQL_HEALTH_QUERY,
-      validate: async (res) => {
-        if (res.status !== 200) return false;
-        const data = await res.json();
-        return data?.data?.__typename !== undefined;
-      },
-    },
-  ];
+  throw new Error(
+    'No smoke targets configured. Pass --url / --graphql-url CLI flags or define probes in .smoke.json (see docs/agents/verification.md).',
+  );
 }
 
 export async function runSmokeCheck(options = {}, adapters = {}) {
@@ -247,7 +184,10 @@ export async function runSmokeCheck(options = {}, adapters = {}) {
     (() => {
       try {
         logFn('\n--- Docker Container Logs on Failure ---');
-        const logs = execFileSync('docker', ['compose', 'logs', '--tail=100'], {
+        const composeArgs = resolved.composeProject
+          ? ['compose', '-p', resolved.composeProject, 'logs', '--tail=100']
+          : ['compose', 'logs', '--tail=100'];
+        const logs = execFileSync('docker', composeArgs, {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],
         });
@@ -258,8 +198,6 @@ export async function runSmokeCheck(options = {}, adapters = {}) {
     });
 
   const probes = buildProbes({
-    webBaseUrl: resolved.webBaseUrl,
-    apiBaseUrl: resolved.apiBaseUrl,
     customProbes: resolved.customProbes,
     cliArgs,
   });
@@ -313,10 +251,16 @@ export async function runSmokeCheck(options = {}, adapters = {}) {
 export async function runSelfTest() {
   console.log('Running verify-smoke self-test...');
 
-  // Test 1: Default endpoint resolution
-  const endpoints = resolveEndpoints('/tmp');
-  if (!endpoints.webBaseUrl.includes(':3002') || !endpoints.apiBaseUrl.includes(':3333')) {
-    throw new Error(`Self-test failed: endpoint defaults unexpected (${JSON.stringify(endpoints)})`);
+  // Test 1: Fail fast when neither CLI flags nor .smoke.json are configured
+  const emptyEndpoints = resolveEndpoints('/tmp');
+  let threwUnconfigured = false;
+  try {
+    buildProbes({ customProbes: emptyEndpoints.customProbes, cliArgs: {} });
+  } catch (err) {
+    threwUnconfigured = err.message.includes('No smoke targets configured');
+  }
+  if (!threwUnconfigured) {
+    throw new Error('Self-test failed: expected buildProbes() to fail fast when unconfigured');
   }
 
   // Test 2: CLI flag parsing & custom probe generation
@@ -331,8 +275,7 @@ export async function runSelfTest() {
     '5000',
   ]);
   const customProbes = buildProbes({
-    webBaseUrl: endpoints.webBaseUrl,
-    apiBaseUrl: endpoints.apiBaseUrl,
+    customProbes: emptyEndpoints.customProbes,
     cliArgs: cli,
   });
   if (customProbes.length !== 2 || customProbes[1].headers['x-csrf-token'] !== 'test123') {
@@ -342,7 +285,7 @@ export async function runSelfTest() {
   // Test 3: Successful probe execution with mock adapter
   const mockFetchSuccess = async (url, options) => {
     if (url.includes('/graphql')) {
-      if (!options.headers['x-requested-with']) {
+      if (!options.headers['x-csrf-token']) {
         return { status: 403, json: async () => ({ error: 'CSRF blocked' }) };
       }
       return { status: 200, json: async () => ({ data: { __typename: 'Query' } }) };
@@ -351,11 +294,11 @@ export async function runSelfTest() {
   };
 
   const successResult = await runSmokeCheck(
-    { timeoutMs: 5000, pollIntervalMs: 10, silent: true, rootDir: '/tmp' },
+    { timeoutMs: 5000, pollIntervalMs: 10, silent: true, rootDir: '/tmp', cliArgs: cli },
     { fetch: mockFetchSuccess, log: () => {}, error: () => {} },
   );
 
-  if (!successResult.success || successResult.rounds !== 1 || successResult.probeCount !== 4) {
+  if (!successResult.success || successResult.rounds !== 1 || successResult.probeCount !== 2) {
     throw new Error(`Self-test failed: expected success on round 1, got ${JSON.stringify(successResult)}`);
   }
 
@@ -367,7 +310,7 @@ export async function runSelfTest() {
 
   try {
     await runSmokeCheck(
-      { timeoutMs: 80, pollIntervalMs: 15, silent: true, rootDir: '/tmp' },
+      { timeoutMs: 80, pollIntervalMs: 15, silent: true, rootDir: '/tmp', cliArgs: cli },
       {
         fetch: mockFetchFailure,
         log: () => {},
@@ -384,7 +327,7 @@ export async function runSelfTest() {
     }
   }
 
-  console.log('✅ verify-smoke self-test passed (default probes, CLI custom probes, CSRF headers, and timeout diagnostics verified).');
+  console.log('✅ verify-smoke self-test passed (fail-fast unconfigured check, CLI custom probes, CSRF headers, and timeout diagnostics verified).');
 }
 
 const cliArgs = parseCliArgs();

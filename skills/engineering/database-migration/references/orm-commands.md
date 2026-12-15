@@ -7,11 +7,11 @@ Quick reference loaded by `/database-migration` when `docs/agents/stack.md` does
 ## 1. Prisma (`prisma/schema.prisma`)
 
 - **Generate & apply dev migration**:
-  `npx prisma migrate dev --name <migration_name>` (or `bun run migration:dev`)
+  `npx prisma migrate dev --name <migration_name>`
 - **Inspect migration status**:
   `npx prisma migrate status`
 - **Regenerate Prisma Client**:
-  `npx prisma generate` (or `bun run generate:dev`)
+  `npx prisma generate`
 - **Format schema**:
   `npx prisma format`
 - **Production deployment check**:
