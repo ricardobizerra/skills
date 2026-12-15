@@ -27,13 +27,13 @@ Evolve database schemas safely without breaking running deployments, losing prod
    - Consult [`references/orm-commands.md`](references/orm-commands.md) for canonical underlying ORM CLI flags.
 2. **Isolated-Worktree ORM Regeneration Warning**:
    - **Never run ORM client generation or migrations across branches in a shared checkout with live containers.** Switching branches and regenerating against a shared `node_modules` volume corrupts running containers for other branches. Always run migrations and ORM generation inside an isolated `wt` worktree (or dedicated `COMPOSE_PROJECT_NAME`).
-2. **Ubiquitous Language Alignment (`GLOSSARY.md`)**:
+3. **Ubiquitous Language Alignment (`GLOSSARY.md`)**:
    - Check `GLOSSARY.md` before naming new tables, columns, or enums. Database identifiers live for years; never encode a deprecated synonym into a table or column name.
-3. **One-Way vs. Two-Way Door Assessment (Expand-and-Contract)**:
+4. **One-Way vs. Two-Way Door Assessment (Expand-and-Contract)**:
    - **Additive changes** (new table, nullable column, new index) are **two-way doors**.
    - **Destructive or narrowing changes** (dropping a column/table, renaming a column in-place, adding `NOT NULL` without a default on a populated table, changing a column type) are **one-way doors**.
    - For destructive changes on production tables, prefer an **expand-and-contract** sequence (1. add new nullable column & dual-write/backfill → 2. switch reads → 3. drop old column in a subsequent release) or explicitly document the downtime/backfill SQL in the migration and PR (`## Merge Danger`).
-4. **Verify Backing Database Availability**:
+5. **Verify Backing Database Availability**:
    - Ensure the local/container database and shadow database are running (e.g., `docker compose up -d postgres`) and `DATABASE_URL` is configured.
 
 ---
