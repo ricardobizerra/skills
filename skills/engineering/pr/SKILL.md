@@ -14,7 +14,7 @@ metadata:
 
 # Pull Request Formatting & Visual Summary Skill
 
-Use this skill whenever preparing pull request titles and descriptions—either for a standard **Topic PR** or an upstream **Release PR** (`develop` → `main`).
+Use this skill whenever preparing pull request titles and descriptions—primarily for a **Topic PR** (`<prefix>/<slug>` → `<trunk>`), or for a **Tag/SemVer Release PR**. (For opt-in `develop` → `<trunk>` two-branch release trains, see [references/release-pr-develop.md](references/release-pr-develop.md).)
 
 ---
 
@@ -35,12 +35,16 @@ PR titles strictly use **bracketed canonical prefixes** followed by a sentence-c
 - `[Docs]` — Documentation, glossary, ADR, or skill updates (for `docs/*` branches)
 - `[Test]` — Test suite additions and fixes (for `test/*` branches)
 - `[Perf]` — Performance and memory optimizations (for `perf/*` branches)
-- `[Release]` — Upstream release train (`develop` → `main`), formatted as `[Release] vX.Y.Z - <Highlights>`
+- `[Release]` — Release train or versioned release PR, formatted as `[Release] vX.Y.Z - <Highlights>`
 
 _Examples_:
-- `[Feature] Implement benefit recharge schedules and destiny accounts`
+- `[Feature] Implement webhook retry backoff and dead-letter queue`
 - `[Fix] Prevent scroll reset on modal open`
-- `[Release] v0.2.0 - Benefit recharge schedules and payroll sync`
+- `[Release] v0.4.0 - Webhook retries and invoice export`
+
+### Bot PR Title Exemption
+
+Automated dependency/maintenance bots (e.g., `dependabot[bot]`, `renovate[bot]`) are **exempt** from `[Bracketed]` title enforcement so repository rulesets and `pr-title` checks do not block automated security/dependency updates.
 
 ---
 
@@ -81,56 +85,15 @@ Use this template for all topic pull requests:
 
 ## References
 
-- Issue / Ticket: <e.g., Closes #42 / Refs RIC-123 / N/A>
+- Issue / Ticket: <e.g., Closes #42 / Refs PROJ-123 / N/A>
 - ADR: <e.g., ADR-0002 or ADR YYYY-MM-DD-HH-mm-ss or N/A>
 ```
 
 ---
 
-## Release PR Template (`develop` → `main`)
+## Single-Trunk Tag / SemVer Release PRs
 
-In repositories using a two-branch (`main` + `develop`) release train, ensure versions are bumped on `develop` and committed as `chore(release): bump version to vX.Y.Z` before opening the Release PR:
-
-```markdown
-## Release Highlights
-
-<Concise summary of user-facing capabilities, architectural milestones, and performance improvements shipped in this release.>
-
-## Included Changes
-
-### Features
-
-- <Feature 1>
-- <Feature 2>
-
-### Fixes
-
-- <Fix 1>
-- <Fix 2>
-
-### Chores & Maintenance
-
-- <Chore 1>
-
-## Breaking Changes & Migrations
-
-<Database schema migrations, newly required environment variables, or "None">
-
-## Pre-Release Verification Checklist
-
-<!-- Populate with the repo's release verification commands from docs/agents/verification.md -->
-
-- [ ] Version lockstep / tag check passed
-- [ ] All static, unit, smoke, and E2E verification gates passed
-- [ ] Production migration deployment dry-run verified
-
-## References
-
-<!-- Scan `git log origin/main..origin/develop --oneline` for `(<issue-key>)` merge commits and cross-check `In Review` tickets in the issue tracker; emit `Closes <issue-key>` for every included ticket -->
-
-- Closes <issue-key> (one per included ticket, or "None")
-- Included ADRs: <list of recorded ADRs or "None">
-```
+In single-trunk repositories (`topic → <trunk>`), releases are typically tagged directly on `<trunk>` (`vX.Y.Z`) or prepared via a short-lived `chore/release-vX.Y.Z` → `<trunk>` PR containing the version bump and `CHANGELOG.md` update. For opt-in two-branch (`develop` → `<trunk>`) Release PRs, use [references/release-pr-develop.md](references/release-pr-develop.md).
 
 ---
 
@@ -206,6 +169,7 @@ Provide concrete before/after proof that the change works:
 
 - **Door**: State whether the change is a **two-way door** (cheap and safe to revert cleanly with `git revert`) or a **one-way door** (destructive schema migration, external contract change, or persisted data format change that requires a forward migration or manual rollback plan).
 - **Blast Radius**: Name the scope of potential impact (e.g., `low — isolated to CSV export helper`, `medium — touches shared GraphQL auth guard`, `high — modifies database schema and checkout flow`).
+- **Protected Verification Paths (`HIGH RISK`)**: Whenever the PR includes a targeted CI/infra fix or edit on any **Protected Verification Path** (`REVIEW.md` / `docs/agents/verification.md`), add an explicit **`HIGH RISK: Protected Verification Path Modified`** callout here naming the paths and requiring human Code Owner sign-off.
 
 ### 4. Verification Gates
 
@@ -214,4 +178,4 @@ Populate the checklist with the repository's actual verification commands (from 
 
 ### 5. References
 
-Link the originating issue tracker ticket (`Closes #123`, `Refs RIC-45`, or `N/A`) and any ADRs recorded (`ADR-0002`, `ADR YYYY-MM-DD-HH-mm-ss`, or `N/A`).
+Link the originating issue tracker ticket (`Closes #123`, `Refs PROJ-45`, or `N/A`) and any ADRs recorded (`ADR-0002`, `ADR YYYY-MM-DD-HH-mm-ss`, or `N/A`).

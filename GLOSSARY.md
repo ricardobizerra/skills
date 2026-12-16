@@ -29,7 +29,7 @@ The commit SHA (`git rev-parse HEAD`) recorded during pre-flight branch classifi
 _Avoid_: base commit, initial hash
 
 **Staged Atomic Pipeline**:
-The ordered sequence of single-concern Conventional Commits that separates backend/domain changes, generated backend artifacts, frontend/consumer changes, generated client artifacts, and documentation/ADR updates, executing each layer's validation gate before committing.
+The ordered sequence of single-concern Conventional Commits (adaptive N-stage per `docs/agents/commit-pipeline.md`, separating domain/implementation changes, generated artifacts, and documentation/ADR updates) that executes each layer's validation gate before committing.
 _Avoid_: squashed commit, monolithic commit, batch commit
 
 ### Verification & Code Review Governance
@@ -43,7 +43,7 @@ The rule that code review and verification runs must read review policy and codi
 _Avoid_: local rules check, branch self-review
 
 **Protected Verification Path**:
-A repository file or directory governing CI pipelines, test configurations, linters, review criteria, or core verification skills that automated runs are forbidden from modifying without explicit human escalation and Code Owner review.
+A repository file or directory governing CI pipelines, test configurations, linters, review criteria, or core verification skills where gate-weakening edits are forbidden and targeted CI/infra fixes require an explicit `HIGH RISK` flag and human Code Owner review.
 _Avoid_: read-only file, locked folder
 
 **Check the Check**:

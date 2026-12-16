@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Disciplined software engineering, git governance, staged atomic commits, zero-flakiness verification, and software factory skills for AI coding agents.",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "plugins": [
     {

@@ -16,7 +16,7 @@ Loaded lazily by `/setup-rblf-skills` when `pyproject.toml`, `requirements.txt`,
 ## Command Matrix
 - **Lint & Format**: `<ruff check . && ruff format --check .>`
 - **Typecheck**: `<mypy . | pyright>`
-- **Unit & Integration Tests**: `<pytest -o retries=0>`
+- **Unit & Integration Tests**: `<pytest>` (zero retry plugins enabled)
 - **Database Migrations**: `<alembic revision --autogenerate -m "..." && alembic upgrade head | python3 manage.py makemigrations && python3 manage.py migrate>`
 ```
 
@@ -53,11 +53,8 @@ Stage, validate, and commit changes in dependency order (skipping stages with no
 ## Immutable Default-Branch Review Policy (`/code-review`)
 - **Default Branch**: `origin/main`
 - **Immutable Standards Files**: Load `REVIEW.md`, `CODING_STANDARDS.md`, or `CONTRIBUTING.md` via `git show origin/main:<file>` when present.
-- **Protected Verification Paths**:
-  - `REVIEW.md`, `CODING_STANDARDS.md`, `AGENTS.md`, `CLAUDE.md`
-  - `.github/**`, `pyproject.toml` (linter/pytest sections), `conftest.py`
-  - `.agents/skills/{verify,code-review,testing,pr,git-branching,conventional-commits}/**`
-- **Zero-Flakiness Rules**: Zero `pytest.mark.skip` / `xfail` workarounds, zero retries (`flaky` / `rerunfailures` disabled), zero arbitrary `time.sleep()` in tests, "Check the Check" failure verification, and a strict **3-Round Fix Cap**.
+- **Protected Verification Paths**: Defined in `origin/main:REVIEW.md` (CI configs, `pyproject.toml` linter/pytest sections, `conftest.py`, governance docs, and core skills). Targeted CI/infra fixes require an explicit `HIGH RISK` flag and human Code Owner sign-off.
+- **Zero-Flakiness Rules**: Zero `pytest.mark.skip` / `xfail` workarounds, zero retries (`flaky` / `rerunfailures` disabled), zero arbitrary `time.sleep()` in tests, **No Single-Spec Alibi** on full-suite failures, TDD "Check the Check" in `/testing`, and a strict **3-Round Fix Cap**.
 ```
 
 ---
@@ -68,8 +65,9 @@ Stage, validate, and commit changes in dependency order (skipping stages with no
 # Git Workflow & Branching Topology
 
 - **Trunk Branch**: `main` (never edit, commit, or push directly on `main`).
-- **Integration Branch**: `<develop | none (single-trunk)>`
+- **Promotion Topology**: `single-trunk` (default; set to `two-branch` only if opting into `develop`).
+- **Allowed Automated Branches**: `[]`
 - **Branch Creation**: `git fetch origin main && git checkout main && git merge --ff-only origin/main && git checkout -b <prefix>/<slug> main`. Assert `<branch>@{upstream}` does not resolve.
-- **In-Flight Sync**: `git pull --no-rebase origin main` (never rebase published branches, never force-push).
+- **In-Flight Sync**: `git pull --no-rebase origin main` (never rebase published branches, never force-push, and never pass `git commit --no-verify`).
 - **Canonical Prefixes**: `feature/`, `fix/`, `chore/`, `refactor/`, `docs/`, `test/`, `perf/`.
 ```

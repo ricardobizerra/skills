@@ -215,6 +215,7 @@ if (brokenLinks === 0) {
 // 5. Bundled Node script syntax check
 const scriptTargets = [
   "scripts/validate-repo.mjs",
+  "scripts/release-helper.mjs",
   "skills/engineering/verify/scripts/verify-smoke.mjs",
 ];
 for (const relScript of scriptTargets) {

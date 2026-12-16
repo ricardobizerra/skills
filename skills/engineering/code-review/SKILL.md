@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two independent axes: Standards (does the code follow this repo's documented coding standards loaded immutably from origin/main, plus Protected Verification Paths and Fowler code smells?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review changes or pre-execution plans along two independent axes: Standards (immutable origin/<trunk>:REVIEW.md and CODING_STANDARDS.md, Protected Verification Paths, and Fowler code smells) and Spec (faithfulness to the originating issue/spec). Supports (1) Pre-Execution Plan Review before writing code and (2) Post-Commit Cold Code Review as the distinct final step after /verify and /conventional-commits. Runs both axes in parallel sub-agents."
 metadata:
   credits:
     skill: code-review
@@ -8,32 +8,48 @@ metadata:
     url: "https://github.com/mattpocock/skills"
 ---
 
-Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
+Two-axis review along two independent, parallel sub-agent axes:
 
-- **Standards**: does the code conform to this repo's documented coding standards (loaded immutably from the remote default branch) and preserve Protected Verification Paths?
-- **Spec**: does the code faithfully implement the originating issue / spec?
+- **Standards**: does the plan or diff conform to this repo's documented coding standards (loaded immutably from `origin/<trunk>`) and preserve Protected Verification Paths?
+- **Spec**: does the plan or diff faithfully satisfy the originating issue / spec without scope creep?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+Both axes run as **parallel sub-agents** with fresh context windows, then this skill aggregates their findings side by side.
 
-If `docs/agents/issue-tracker.md` or `docs/agents/verification.md` exists (from [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md) or `/setup-matt-pocock-skills`), read them for issue tracker conventions and protected path definitions.
+If `docs/agents/issue-tracker.md` or `docs/agents/verification.md` exists (from [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)), read them for issue tracker conventions and verification policy.
+
+---
+
+## Modes
+
+1. **Mode 1 — Pre-Execution Plan Review** (no git diff required):
+   - **When**: Before writing code on High-Risk, multi-layer, or architectural tasks.
+   - **Inputs**: Proposed plan/spec + originating issue/ticket + `origin/<trunk>:REVIEW.md` and `origin/<trunk>:CODING_STANDARDS.md`.
+   - **Parallel Sub-Agents**:
+     - `Standards & Risk`: catches planned edits to Protected Verification Paths, missing invariants/guards, or architecture/standards violations.
+     - `Spec & Simplicity`: catches missing ticket requirements, scope creep, and unnecessary complexity before implementation starts.
+   - Skip Step 1 (`git diff`) and evaluate the plan text directly against `origin/<trunk>` standards and the spec.
+
+2. **Mode 2 — Post-Commit Cold Code Review** (distinct final step after `/verify` and `/conventional-commits`):
+   - **When**: After pre-commit `/verify` passes and atomic commits are staged/committed via `/conventional-commits`.
+   - **Inputs**: Real git diff `git diff <fixed-point>...HEAD` (default `origin/<trunk>`).
 
 ---
 
 ## Process
 
-### 1. Pin the fixed point
+### 1. Pin the fixed point (Mode 2 only)
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `origin/main`, `main`, `HEAD~5`, etc.). If they didn't specify one, default to `origin/main` (or ask if unclear).
+Whatever the user said is the fixed point (a commit SHA, branch name, tag, `origin/main`, `main`, `HEAD~5`, etc.). If they didn't specify one, default to `origin/<trunk>` (default `origin/main`).
 
 Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline` and changed files via `git diff --name-only <fixed-point>...HEAD`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty (`git diff <fixed-point>...HEAD`). A bad ref or empty diff should fail here, not inside two parallel sub-agents. (If the user is asking you to review a described/hypothetical branch scenario or `origin/main` is not reachable in the current shell, still walk through and produce the full two-axis `## Standards` and `## Spec` review reports using the three-dot diff `git diff <fixed-point>...HEAD`, the `origin/main` Default-Branch Review Immutability rules, the Protected Verification Paths audit, and the 12 Fowler code smells baseline against the described changes.)
+Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty (`git diff <fixed-point>...HEAD`). **A bad ref or empty diff must fail fast and halt here**, not inside parallel sub-agents.
 
 ### 2. Identify the spec source
 
 Look for the originating spec, in this order:
 
-1. Issue references in the commit messages or branch name (`#123`, `Closes #45`, Linear `RIC-123`, GitLab `!67`, etc.), fetched via the workflow in `docs/agents/issue-tracker.md` (or `gh issue view`).
+1. Issue references in the commit messages or branch name (`#123`, `Closes #45`, Linear `PROJ-123`, GitLab `!67`, etc.), fetched via the workflow in `docs/agents/issue-tracker.md` (or `gh issue view`).
 2. A path or description the user passed as an argument.
 3. A spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
@@ -44,10 +60,11 @@ Search the repo for every file that documents how code should be written (`REVIE
 
 #### Default-Branch Review Immutability (Non-Negotiable)
 A branch or pull request must **never** be allowed to modify its own review rubric.
-- Always fetch or read `REVIEW.md` and `CODING_STANDARDS.md` (and any standards file configured in `docs/agents/verification.md`) strictly from the remote default branch (`git show origin/main:REVIEW.md` and `git show origin/main:CODING_STANDARDS.md`), falling back to local files only if `origin/main` does not yet have them during initial repo bootstrap.
-- **Protected Verification Paths Audit**: Check whether `git diff --name-only <fixed-point>...HEAD` modifies any Protected Verification Path (defined in `REVIEW.md`, `docs/agents/verification.md`, or by default: `REVIEW.md`, `CODING_STANDARDS.md`, `AGENTS.md`, `.github/**`, `.githooks/**`, `docker-compose.yml`, `**/Dockerfile*`, `**/playwright.config.*`, `**/vitest.config.*`, `**/eslint.config.*`, `**/tsconfig*.json`, or `.agents/skills/{verify,code-review,testing,pr,git-branching,conventional-commits}/**`).
-  - If any Protected Verification Path is touched, flag it prominently in the **Standards** report as **`HIGH RISK: Protected Verification Path Modified`** requiring explicit human Code Owner sign-off, and verify that zero test skips (`.skip`, `.only`, `.todo`), retries (`retries > 0`), arbitrary sleeps (`waitForTimeout`, `sleep`), or CI loopholes were introduced.
-- Before approving PR or integration readiness, confirm that the [`/verify`](../verify/SKILL.md) skill passed on the clean tree for the exact `HEAD` commit.
+- Always fetch or read `REVIEW.md` and `CODING_STANDARDS.md` (and any standards file configured in `docs/agents/verification.md`) strictly from the remote default branch (`git show origin/<trunk>:REVIEW.md` and `git show origin/<trunk>:CODING_STANDARDS.md`), falling back to local files only if `origin/<trunk>` does not yet have them during initial repo bootstrap.
+- **Protected Verification Paths Audit**: Source the Protected Verification Paths list strictly from `origin/<trunk>:REVIEW.md` (and `docs/agents/verification.md`). Check whether `git diff --name-only <fixed-point>...HEAD` (or the planned edits in Mode 1) touches any Protected Verification Path:
+  - **Weakening a gate** (introducing `.skip`, `.only`, `.todo`, `retries > 0`, arbitrary `waitForTimeout`/`sleep`, or relaxing review/lint rules): **BLOCK** unconditionally.
+  - **Targeted CI/infra fix** on a Protected Verification Path: **ALLOW** only when paired with a prominent **`HIGH RISK: Protected Verification Path Modified`** callout in `## Standards` requiring explicit human Code Owner sign-off.
+- In Mode 2 (Post-Commit Cold Code Review), confirm that [`/verify`](../verify/SKILL.md) passed on the clean tree before [`/conventional-commits`](../conventional-commits/SKILL.md) staged the reviewed commits (do not re-enter `/verify` from inside `/code-review`).
 
 #### Fowler Code Smell Baseline
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:

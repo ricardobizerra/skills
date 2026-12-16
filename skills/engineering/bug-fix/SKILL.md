@@ -15,22 +15,21 @@ Resolve defects with **minimal blast radius** and **permanent regression protect
 
 ### Step 0: Pre-Flight Branch Verification ([`/git-branching`](../git-branching/SKILL.md))
 
-Before editing any file:
-1. Run the **Repository State Gate** and **Clean Working Tree Gate** in [`/git-branching`](../git-branching/SKILL.md).
-2. Synchronize local `main` (`git fetch origin main && git checkout main && git merge --ff-only origin/main`).
-3. Cut a canonical `fix/<topic>` branch from local `main` (`git checkout -b fix/<topic> main`), assert no upstream tracks trunk, record the **Drift Baseline** (`git rev-parse HEAD`), and transition any linked issue-tracker ticket to `In Progress` per [`/git-branching`](../git-branching/SKILL.md) Step 3.3.
+Before editing any file, follow [`/git-branching`](../git-branching/SKILL.md) to run the Repository State Gate, Clean Working Tree Gate, worktree isolation (`wt`) check, cut `fix/<topic>` from verified local `<trunk>`, and transition any linked issue-tracker ticket to `In Progress`. For High-Risk or CI/infra fixes, run [`/code-review`](../code-review/SKILL.md) in **Mode 1 (Plan Review)** first.
 
 ### Step 1: Establish a Tight Feedback Loop & Failing Reproduction Spec ([`/testing`](../testing/SKILL.md))
 
 Never guess at a fix or edit production code before you can reliably reproduce the defect:
 1. Isolate the fault to its owning layer (database/schema, backend domain service, API resolver/controller, client cache/state, or UI component).
 2. Write a **focused reproduction test** (unit, integration, or Playwright E2E spec) that exercises the exact broken scenario.
-3. Run **only** that focused spec (using container-relative paths if Dockerized, e.g., `docker compose run --rm api bun test src/<module>/<file>.spec.ts` or host test runner) and confirm it **fails on the exact bug** (**"Check the Check"** upfront).
+3. Run **only** that focused spec (using `wt` / container-relative paths per `docs/agents/stack.md` and [`/testing`](../testing/SKILL.md)) and confirm it **fails on the exact bug** (TDD **"Check the Check"** upfront).
+   - If diagnosing a full-suite E2E or CI failure, never dismiss it as a "transient flake" or clear it with a single-spec rerun (**No Single-Spec Alibi** in [`/testing`](../testing/SKILL.md)).
    - If the bug cannot be reproduced in a test yet, add minimal diagnostic instrumentation to confirm the root cause—never stack speculative "maybe this fixes it" edits on top of each other.
 
 ### Step 2: Apply a Surgical Root-Cause Fix
 
 1. Fix the root cause at the owning module boundary—do not paper over symptoms at call sites.
+   - **Targeted CI/Infra Fixes**: If the root cause is a broken CI workflow or verification script on a **Protected Verification Path** (`origin/<trunk>:REVIEW.md`), you may apply a targeted fix (never weaken the gate) and flag the PR as **`HIGH RISK`** for human Code Owner sign-off.
 2. **Restraint & Scope Discipline**:
    - Keep the diff strictly scoped to the defect. Do **not** bundle unrelated formatting cleanups, renames, or opportunistic refactors into a `fix/` branch.
    - If you uncover an unrelated bug while investigating, leave it out of this diff and note it separately for the user or issue tracker.
@@ -45,17 +44,9 @@ Never guess at a fix or edit production code before you can reliably reproduce t
 2. **Documentation Alignment**:
    - If the fix corrects a previously misdocumented contract, command, or domain invariant, update the relevant documentation via [`/documentation-update`](../documentation-update/SKILL.md).
 
-### Step 4: Stage Atomic Commits ([`/conventional-commits`](../conventional-commits/SKILL.md))
+### Step 4: Verify → Commit → Cold Review → Ship
 
-Stage and commit the fix using the repository's **Staged Atomic Pipeline** (`docs/agents/commit-pipeline.md` or auto-detected layers):
-- Stage 1: Backend fix + regression spec → run backend test/typecheck gate → `fix(<scope>): <imperative summary>`
-- Stage 2: Regenerated backend artifacts (if any) → `chore(<api>): update generated artifacts`
-- Stage 3: Frontend fix + spec (if any) → run frontend lint/typecheck/format gate → `fix(<web-scope>): <imperative summary>`
-- Stage 4: Regenerated client types (if any) → `chore(<web>): update generated client types`
-- Stage 5: Documentation updates (if any) → `docs(<scope>): ...`
-
-### Step 5: Pre-Promotion Verification ([`/verify`](../verify/SKILL.md))
-
-Before pushing or proposing integration into `develop` or `main`:
-1. Run full verification via [`/verify`](../verify/SKILL.md) (static gates, full unit/integration suite, `verify-smoke.mjs` readiness probes, zero-retry E2E suite, and cold [`/code-review`](../code-review/SKILL.md) against `origin/main` under the **3-Round Fix Cap**).
-2. If `origin/main` advanced while fixing the bug, sync via `git pull --no-rebase origin main` (never rebase) and re-verify before pushing via [`/git-branching`](../git-branching/SKILL.md) Step 8.
+1. **Pre-Commit Verification**: Run [`/verify`](../verify/SKILL.md) (preflight hooks, static gates, unit/integration, worktree DB/ORM + smoke probes, zero-retry E2E).
+2. **Staged Atomic Commits**: Stage and commit the fix and any regenerated artifacts/docs via [`/conventional-commits`](../conventional-commits/SKILL.md) (never `git commit --no-verify`).
+3. **Cold Code Review**: Run [`/code-review`](../code-review/SKILL.md) in **Mode 2 (Cold Code Review)** against `origin/<trunk>` as the distinct final step.
+4. **Sync & Ship**: If `origin/<trunk>` advanced, follow [`/git-branching`](../git-branching/SKILL.md) (`--no-rebase` sync + re-verify), push, and format the PR via [`/pr`](../pr/SKILL.md).

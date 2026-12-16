@@ -13,16 +13,18 @@ Ensure every unit, integration, and end-to-end (E2E) test provides a trustworthy
 
 ## 1. Discover Test Runner & Execution Environment
 
-1. **Read Harness Config**: Check `docs/agents/verification.md` and `docs/agents/stack.md` (created by [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)) for the repository's execution mode (Dockerized vs. Host CLI) and test commands.
+1. **Read Harness Config**: Check `docs/agents/verification.md` and `docs/agents/stack.md` (created by [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)) for the repository's execution mode (Dockerized vs. Host CLI), `wt` worktree helper, E2E worker cap, and test commands.
+   - If `.worktree.json` is present and `docs/agents/stack.md` defines a `wt` worktree helper, route container test commands through `wt` instead of bare `docker compose`.
    - If `docs/agents/stack.md` does not exist yet, check for `docker-compose.yml` (if application services exist, run inside Docker via `docker compose run --rm <service> ...`), `package.json`, or `pyproject.toml`.
-2. **Container-Relative Path Rule**:
-   - When executing a focused test inside a service container whose working directory is a package subfolder (e.g., `/app/api` or `/app/web`), pass the path **relative to the container's working directory**, not the monorepo root:
+2. **Container-Relative Path Rule & Host Portability**:
+   - When executing a focused test inside a service container whose working directory is a package subfolder (e.g., `/app/api` or `/app/web`), pass the CLI path **relative to the container's working directory**, not the monorepo root:
      ```bash
      # Good (container workdir is /app/api):
      docker compose run --rm api bun test src/billing/invoice.spec.ts
      # Bad (doubles the api/ prefix inside /app/api):
      docker compose run --rm api bun test api/src/billing/invoice.spec.ts
      ```
+   - Never hardcode container mount paths (such as `/app/...`) inside test files that also run host-native in CI; resolve paths relative to `import.meta.url` / `__dirname` / `process.cwd()`.
 3. **Reuse Repository Fixtures & Builders**:
    - Before constructing ad-hoc test objects or raw database inserts, search for established test builders, factories, and Playwright/E2E fixtures (e.g., `src/utils/create-test-model.*`, `e2e/fixtures.*`, `conftest.py`).
    - In E2E suites, always import `test` and `expect` from the project's shared fixture wrapper if one exists, and isolate per-run test users/data so parallel workers never collide.
@@ -40,15 +42,20 @@ Why these rules matter: a test that passes only on retry or because of an arbitr
   - **In Browser E2E (Playwright)**: Await deterministic web-first assertions (`await expect(locator).toBeVisible()`, `await expect(locator).toHaveText(...)`) or explicit network/state events (`page.waitForResponse(...)`).
   - **In Unit / Integration Tests**: Use fake timers (`vi.useFakeTimers()`, `jest.useFakeTimers()`) or explicit promise/event resolution.
 
-### Rule 2: "Check the Check" (Prove the Test Can Fail)
-Every newly written or modified test must prove it actually guards the intended behavior:
-1. Write the test first (red-green-refactor), **or** temporarily invert/comment out the production fix/feature logic after writing the test.
+### Rule 2: "Check the Check" (TDD Failure Proof — Single Owner)
+`/testing` is the single owner of `"Check the Check"`. Every newly written or modified test must prove at TDD time that it actually guards the intended behavior:
+1. Write the test first (red-green-refactor), **or** temporarily invert/comment out the production fix/feature logic while authoring the test.
 2. Run the focused test and observe it **fail for the expected reason**.
-3. Restore the production logic and observe the test **pass**.
+3. Restore the production logic, observe the test **pass**, and preserve that evidence for [`/verify`](../verify/SKILL.md).
 
-### Rule 3: Three-Round Fix Cap
+### Rule 3: No Single-Spec Alibi
+**A full-suite E2E or integration failure can never be cleared by a passing targeted single-spec rerun.**
+- Running a single failing spec in isolation is for **diagnosis only**.
+- If the full suite fails while the single spec passes alone, treat it as a real concurrency, rate-limit, dev-server warmup, or shared-state defect. Diagnose the root cause and prove the fix with a **clean full-suite pass** at the repository's configured worker cap (`docs/agents/verification.md`).
+
+### Rule 4: Three-Round Fix Cap
 When diagnosing a failing test:
-- Run the **single failing spec file** in a tight feedback loop before running the full test suite.
+- Run the **single failing spec file** in a tight feedback loop before re-running the full test suite.
 - Attempt at most **3 diagnostic and fix rounds**. If the test still fails after Round 3, **HALT immediately** and escalate the failure output, hypotheses tested, and options to the human user.
 
 ---
@@ -68,10 +75,10 @@ When diagnosing a failing test:
    ```
 3. **Perform "Check the Check"**: Confirm the spec fails when the guarded behavior is broken and passes when restored.
 4. **Run the Layer Suite**:
-   - Run the full unit/integration suite for the modified package (`docker compose run --rm api bun run test` or host equivalent).
-   - If user-facing flows or API contracts changed, run the E2E suite with zero retries (`docker compose --profile e2e run --rm --no-deps -e CI=true e2e bun run test:e2e` or `CI=true npx playwright test --retries=0`).
-5. **Full Pre-Promotion Verification**:
-   - Before merging or opening a PR, run the complete [`/verify`](../verify/SKILL.md) pipeline.
+   - Run the full unit/integration suite for the modified package (`<test-cmd>` from `docs/agents/stack.md`).
+   - If user-facing flows or API contracts changed, run the full E2E suite with zero retries at the configured worker cap (`docs/agents/verification.md`) — never substitute a single-spec rerun for a full-suite pass.
+5. **Pre-Commit Verification**:
+   - Before staging atomic commits, run the complete [`/verify`](../verify/SKILL.md) pipeline.
 
 ---
 

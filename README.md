@@ -102,7 +102,7 @@ flowchart TD
 
 - [**GLOSSARY.md**](GLOSSARY.md) — Canonical vocabulary of this skills repository.
 - [**Architectural Decision Records (`docs/adr/`)**](docs/adr/):
-  - [ADR 0001: Per-Repo Setup Contract and Lazy Stack Adapters](docs/adr/0001-setup-contract-and-lazy-stack-adapters.md)
+  - [ADR 0006: Shared Cross-Project Primitives and Lazy Stack Adapters](docs/adr/0006-shared-primitives-and-lazy-stack-adapters.md)
   - [ADR 0002: Immutable Verification Brakes and Protected Verification Paths](docs/adr/0002-immutable-verification-brakes-and-protected-paths.md)
   - [ADR 0003: Upstream Skill Attribution and Governance Specialization](docs/adr/0003-upstream-skill-attribution-and-specialization.md)
   - [ADR 0004: Curated Maintainer Governance and Out-of-Scope Ledger](docs/adr/0004-curated-maintainer-governance-and-out-of-scope-ledger.md)

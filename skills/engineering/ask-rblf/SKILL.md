@@ -19,16 +19,16 @@ Before claiming what a skill does or advising the user to skip a gate, read that
 
 ---
 
-## The Main Engineering Spine: Branch → Build → Commit → Verify → Review → Ship
+## The Main Engineering Spine: Branch → [Plan Review] → Build → Verify → Commit → Cold Review → Ship
 
 Most engineering tasks travel along this disciplined spine so that git history stays bisect-safe, tests never flake, and code review criteria remain immutable.
 
 ### 1. Pre-Flight & Branch Setup
 
 - **[`/git-branching`](../git-branching/SKILL.md)**: Always start here before editing any file.
-  - Runs the **Repository State Gate** (halting safely on any in-progress rebase, merge, cherry-pick, revert, bisect, or detached HEAD).
-  - Enforces the **Clean Working Tree Gate** (hard-blocking on tracked modifications while classifying untracked files without destructive `git clean -fd`).
-  - Synchronizes local trunk (`git fetch` + `git merge --ff-only`), cuts a **Canonical Topic Branch** (`feature/`, `fix/`, `chore/`, `refactor/`, `docs/`, `test/`, `perf/`) that never tracks the trunk, and records the **Drift Baseline** (`git rev-parse HEAD`).
+  - Runs the **Repository State Gate**, **Clean Working Tree Gate**, and worktree (`wt` / `COMPOSE_PROJECT_NAME`) isolation check.
+  - Synchronizes local `<trunk>` (`git fetch` + `git merge --ff-only`), cuts a **Canonical Topic Branch** (`feature/`, `fix/`, `chore/`, `refactor/`, `docs/`, `test/`, `perf/`) that never tracks `<trunk>`, and records the **Drift Baseline** (`git rev-parse HEAD`).
+- **Optional Pre-Execution Plan Review ([`/code-review`](../code-review/SKILL.md) Mode 1)**: For High-Risk or multi-layer tasks, review the proposed plan against `origin/<trunk>` standards and the ticket before writing code.
 
 ### 2. Task & Layer Execution
 
@@ -43,32 +43,24 @@ Pick the workflow skill that matches what you are building or changing:
 - **Synchronizing GraphQL schema and client types** → **[`/graphql-codegen`](../graphql-codegen/SKILL.md)**
   Enforces the generated-files invariant and runs dual-stage synchronization: backend schema emission (`schema.gql` / `schema.graphql`) followed by typed frontend client codegen.
 - **Writing or debugging unit, integration, or browser E2E tests** → **[`/testing`](../testing/SKILL.md)**
-  Enforces zero flakiness workarounds (`retries: 0`, no `.skip`/`.only`, no arbitrary `sleep`/`waitForTimeout`), container-relative path awareness, and **"Check the Check"** (proving new tests fail when production logic is inverted).
+  Enforces zero flakiness workarounds (`retries: 0`, no `.skip`/`.only`, no arbitrary `sleep`/`waitForTimeout`), **No Single-Spec Alibi**, container-relative path awareness, and TDD **"Check the Check"**.
 - **Updating architecture docs, `GLOSSARY.md`, or ADRs** → **[`/documentation-update`](../documentation-update/SKILL.md)**
-  Enforces progressive disclosure in `AGENTS.md`/`CLAUDE.md` (<50 lines), keeps `GLOSSARY.md` free of implementation details, applies the three-part ADR filter, and validates markdown links.
+  Enforces progressive disclosure in `AGENTS.md`/`CLAUDE.md` (<50 lines), keeps `GLOSSARY.md` free of implementation details, handles read-only triage-on-`<trunk>` deferral, applies the three-part ADR filter, and validates markdown links.
 
-### 3. Staged Atomic Commits
+### 3. Pre-Commit Verification
 
-- **[`/conventional-commits`](../conventional-commits/SKILL.md)**: Once edits are ready, never dump a multi-layer change into a single monolithic commit.
-  - Classifies modified files into the **Staged Atomic Pipeline** configured in `docs/agents/commit-pipeline.md` (1. Backend/Core Domain → 2. Backend Generated Artifacts → 3. Frontend/UI → 4. Client Generated Artifacts → 5. Docs & ADRs, skipping empty stages).
-  - Runs each stage's validation gate before creating the commit in strict Conventional Commits v1.0.0 format (`<type>(<scope>): <imperative description>`).
+- **[`/verify`](../verify/SKILL.md)**: Run **before** staging commits.
+  - Executes repo preflight hooks, static gates, unit/integration specs, worktree DB/ORM readiness + [`verify-smoke.mjs`](../verify/scripts/verify-smoke.mjs), and zero-retry E2E specs (under the **Three-Round Fix Cap**).
 
-### 4. Pre-Promotion Verification & Cold Code Review
+### 4. Staged Atomic Commits
 
-- **[`/verify`](../verify/SKILL.md)**: Run before pushing for integration or opening any PR.
-  - Executes static & integrity gates, unit/integration specs, live stack readiness probes via [`verify-smoke.mjs`](../verify/scripts/verify-smoke.mjs), and zero-retry E2E specs.
-  - Enforces the **Three-Round Fix Cap**: if a gate fails more than 3 times, halt immediately and escalate structured diagnostics to the human.
-- **[`/code-review`](../code-review/SKILL.md)**: Invoked at the end of `/verify` or standalone whenever you want to review a branch or PR against a fixed point (`git diff <fixed-point>...HEAD`).
-  - Spawns two isolated parallel sub-agents: **Standards** and **Spec**.
-  - Enforces **Default-Branch Review Immutability** (loading `REVIEW.md` and `CODING_STANDARDS.md` strictly from `origin/main` so a branch cannot weaken its own review gate) and flags **Protected Verification Paths** as `HIGH RISK`.
+- **[`/conventional-commits`](../conventional-commits/SKILL.md)**: Stage validated changes into the adaptive N-stage **Staged Atomic Pipeline** (`docs/agents/commit-pipeline.md`), running each stage's gate before committing (`git commit --no-verify` is strictly banned).
 
-### 5. Promotion & Pull Request Formatting
+### 5. Cold Code Review & Ship
 
-- **Push & Integration** (via **[`/git-branching`](../git-branching/SKILL.md)** Step 8):
-  - Pushes the validated topic branch (`git push -u origin <prefix>/<slug>`).
-  - In a two-branch topology (`main` + `develop`), asks user confirmation before merging `--no-ff` into `develop`.
-- **[`/pr`](../pr/SKILL.md)**: Shapes the pull request title and body whenever a PR is requested (topic PR or `develop` → `main` Release PR).
-  - Enforces canonical bracketed titles (`[Feature]`, `[Fix]`, `[Release]`, etc.) and the 5-section Topic PR body (`## Summary` with the smallest visual diagram/tree/diff, before/after `## Evidence`, `## Merge Danger` door & blast radius, actually executed `## Verification Gates`, and `## References`).
+- **[`/code-review`](../code-review/SKILL.md) (Mode 2)**: Distinct final step *after* `/verify` and `/conventional-commits`, running parallel **Standards** and **Spec** sub-agents against `origin/<trunk>` (`REVIEW.md` / `CODING_STANDARDS.md`) and flagging **Protected Verification Paths** as `HIGH RISK`.
+- **Push & Promotion** (via **[`/git-branching`](../git-branching/SKILL.md)** Step 8 & **[`/pr`](../pr/SKILL.md)**):
+  - Pushes the validated topic branch (`git push -u origin <prefix>/<slug>`) and formats the PR targeting `<trunk>` (or opt-in `develop`), with bot PR title exemptions and `HIGH RISK` Protected Path callouts.
 
 ---
 

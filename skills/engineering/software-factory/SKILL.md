@@ -60,18 +60,11 @@ Start from the user's problem, not the factory: untriaged tickets, PRs waiting f
 
 ### Start slow & harden the Verification Brakes
 
-Every trigger is an accelerator. Accelerators without brakes make a slop cannon. A production software factory relies on three **Verification Brakes**—and hardens them so an implementer or rework run can never pass a gate by weakening the gate itself:
+Every trigger is an accelerator. Accelerators without brakes make a slop cannon. A production software factory enforces three **Verification Brakes** (defined in [`/verify`](../verify/SKILL.md) and [`/code-review`](../code-review/SKILL.md)):
 
-1. **Deterministic Automated Checks (with Zero-Flakiness & Protected Path Integrity)**:
-   - Deterministic gates (types, lint, format, unit/E2E tests, doc link checks, smoke readiness probes) that every run must pass.
-   - **Protected Verification Paths**: CI workflows, linter/typechecker configs, test runner configs (`playwright.config.*`, `vitest.config.*`), and core verification skills are off-limits to automated runs. Any diff touching a Protected Verification Path must fail the automated gate or immediately escalate to human review.
-   - **Zero-Flakiness Enforcement**: A verification integrity check rejects any diff that introduces `.skip`, `.only`, `.todo`, `retries > 0`, or arbitrary `sleep`/`waitForTimeout` calls.
-2. **Cold Automated Review (with Default-Branch Review Immutability)**:
-   - A separate run that reads the diff cold against the codebase's documented standards and the originating ticket/spec (see [`/code-review`](../code-review/SKILL.md)).
-   - **Default-Branch Review Immutability**: The review run MUST load `REVIEW.md` and `CODING_STANDARDS.md` strictly from `origin/main` (`git show origin/main:REVIEW.md`), never from the PR branch under review. A run cannot edit the rubric by which it is graded.
-   - **Three-Round Rework Cap**: Cap every implementer ↔ automated-review rework loop at a maximum of 3 rounds before halting and labelling the PR/ticket for human intervention.
-3. **Human Review**:
-   - A human reads the PR before it merges; what the human catches becomes new deterministic checks and sharper `REVIEW.md` / `CODING_STANDARDS.md` rules on `main`.
+1. **Deterministic Automated Checks (`/verify`)**: Static gates, unit/E2E suites with zero flakiness workarounds (`retries: 0`, zero skips/sleeps), and **Protected Verification Paths** enforcement (any diff touching a Protected Path fails the automated gate or escalates with `HIGH RISK` for human sign-off).
+2. **Cold Automated Review (`/code-review`)**: Reads `git diff origin/<trunk>...HEAD` cold along separate **Standards** and **Spec** axes, enforcing **Default-Branch Review Immutability** (`git show origin/<trunk>:REVIEW.md`) and the **Three-Round Fix Cap** before human escalation.
+3. **Human Review**: A human reads the PR before it merges; what the human catches becomes new deterministic checks and sharper `REVIEW.md` / `CODING_STANDARDS.md` rules on `<trunk>`.
 
 Add one automated trigger at a time, throttled at first (one bug report in ten, a clock once a day), with human review on every PR. Open the throttle only as the brakes earn trust.
 
