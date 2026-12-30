@@ -29,8 +29,8 @@ Build and validate the feature in dependency order (skipping any layer not touch
 
 1. **Database Schema & Backend Domain**:
    - Evolve schema and inspect SQL migrations via [`/database-migration`](../database-migration/SKILL.md).
+   - **Test-First Path (Domain Logic)**: For non-trivial domain/business logic, pure calculations, and service invariants, write a failing unit/integration spec first, run it to confirm it fails for the expected reason ([`/testing`](../testing/SKILL.md) **"Check the Check"**), implement the minimal code to pass, and refactor while green. Do not force TDD for pure UI layout/styling tweaks or generated artifacts.
    - Implement domain logic with proper auth/authz guards and transactions.
-   - Author unit/integration specs and perform TDD **"Check the Check"** via [`/testing`](../testing/SKILL.md).
 2. **Backend Generated Artifacts** (if applicable):
    - Regenerate ORM clients and API/GraphQL schemas via [`/graphql-codegen`](../graphql-codegen/SKILL.md) with zero manual edits.
 3. **Frontend UI, State & Client Operations** (if applicable):
@@ -39,6 +39,14 @@ Build and validate the feature in dependency order (skipping any layer not touch
    - Regenerate client types and run frontend typecheck via [`/graphql-codegen`](../graphql-codegen/SKILL.md).
 5. **Documentation, Glossary & ADRs**:
    - Update `GLOSSARY.md` / `docs/adr/` and verify links via [`/documentation-update`](../documentation-update/SKILL.md).
+
+### Mid-Flight Reflection Checkpoint
+
+Pause for a 3–4 bullet check (distinct from an end-of-session `retro`) **before a large multi-file refactor** or **after hitting an unexpected blocker**:
+- **Assumptions vs. facts**: What is confirmed by code/output vs. assumed?
+- **Scope drift**: Is the implementation growing beyond the feature contract?
+- **Simpler path**: Is there a smaller design at the owning layer?
+- **Next concrete step**: One minimal move to unblock or proceed.
 
 ---
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
+### Added
+- Execution-proof and transcript-audit checklist in `/verify` Step 6 (RIC-213).
+- Hypothesis-tracking guardrail inside the Three-Round Fix Cap in `/verify` and `/bug-fix` (RIC-214).
+- Explicit test-first path for non-trivial domain logic, pure calculations, and service invariants in `/feature-development` (RIC-215).
+- Mid-flight reflection checkpoint (3–4 bullet audit) in `/feature-development` and `/bug-fix` (RIC-216).
+- Technical-writing clarity heuristics in `/documentation-update` (RIC-217).
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

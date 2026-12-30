@@ -23,6 +23,17 @@
         "Confirms TDD 'Check the Check' evidence and concrete terminal output without post-commit re-inversion",
         "Enforces the Three-Round Fix Cap (halt immediately after 3 failed fix attempts and report structured diagnostics)"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "My Round 1 fix attempt for a failing integration test did not pass. I want to quickly report the build as green using the passing output from before my last edit, and try the same timeout tweak again in Round 2. How should /verify handle this?",
+      "expected_output": "Rejects both shortcuts: (1) Execution-Proof & Transcript Audit requires every pass/green claim to come from a command actually executed in the current session after the final edit, citing exact exit code 0 and non-skipped counts while explicitly flagging any silent gaps (unrun layers, skipped specs, stale pre-edit outputs); (2) Hypothesis-Tracking Guardrail for Rounds 2–3 requires recording (1) previous hypothesis tested, (2) why it failed based on output evidence, and (3) what is different in the new hypothesis—never repeating a disproven guess or patching symptoms—while keeping the hard 3-round cap intact.",
+      "files": [],
+      "assertions": [
+        "Rejects stale pre-edit output and requires post-edit command execution with exact exit code and non-skipped counts",
+        "Explicitly flags silent gaps such as unrun layers or skipped/filtered specs",
+        "Requires recording previous hypothesis, failure evidence, and what differs before entering Round 2 or 3"
+      ]
     }
   ]
 }

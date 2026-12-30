@@ -12,6 +12,17 @@
         "Places the integer-cents storage decision in an ADR under docs/adr/ after verifying the 3-part ADR criteria",
         "Requires updating the ADR index and verifying relative markdown links / running check-docs before committing"
       ]
+    },
+    {
+      "id": 2,
+      "prompt": "I am rewriting our deployment runbook and a new ADR. What clarity heuristics does /documentation-update enforce?",
+      "expected_output": "Applies the four Technical-Writing Clarity Heuristics (complementing prose-tightening tools like unslop without duplicating them): (1) lead with the point (rule, decision, or outcome first), (2) use concrete examples and exact commands/paths rather than abstract advice, (3) prefer scannable tables and short bullets over dense paragraphs, and (4) keep one source of truth per rule and link to it instead of duplicating.",
+      "files": [],
+      "assertions": [
+        "Leads sections and ADRs with the rule, decision, or outcome first",
+        "Prefers concrete examples, exact commands, and scannable tables/bullets over dense prose",
+        "Enforces one source of truth per rule via linking rather than duplication"
+      ]
     }
   ]
 }

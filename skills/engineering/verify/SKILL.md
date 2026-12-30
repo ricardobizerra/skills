@@ -115,7 +115,11 @@ If an E2E spec fails:
 
 1. **TDD Evidence Check**: Confirm that `"Check the Check"` failure-proof evidence (from [`/testing`](../testing/SKILL.md)) was observed for every newly added or modified test during implementation (no post-commit logic re-inversion required here).
 2. **Concrete Evidence**: Record actual terminal outputs, exit codes, test counts, and smoke probe timings. Speculative claims like *"tests should pass"* or *"looks good by inspection"* violate this skill.
-3. **Next Step**: Stage and commit validated changes via [`/conventional-commits`](../conventional-commits/SKILL.md), then run cold [`/code-review`](../code-review/SKILL.md) against `origin/<trunk>` as the distinct final step.
+3. **Execution-Proof & Transcript Audit**: Before claiming verification passed, audit every green claim against the session transcript:
+   - **Executed after final edit**: Every pass/green claim maps to a command run in the current session *after* the last file edit (no stale pre-edit outputs).
+   - **Exact exit code & non-skipped status**: Cite exit code `0` and actual pass/skip counts directly from command output.
+   - **Flag silent gaps**: Explicitly call out any unrun layer, skipped/filtered spec, or environment-blocked check—never imply full coverage when a layer was not executed.
+4. **Next Step**: Stage and commit validated changes via [`/conventional-commits`](../conventional-commits/SKILL.md), then run cold [`/code-review`](../code-review/SKILL.md) against `origin/<trunk>` as the distinct final step.
 
 ---
 
@@ -131,6 +135,10 @@ When any step in the verification pipeline fails:
      - Hypotheses tested and root causes uncovered across Rounds 1–3.
      - Concrete options requiring a maintainer decision.
 3. **If `round <= 3`**:
+   - **Hypothesis-Tracking Guardrail (Rounds 2–3)**: Before applying a retry fix, explicitly record:
+     1. **Previous hypothesis**: What you tested in the prior round.
+     2. **Why it failed**: Concrete evidence from the failing command output.
+     3. **What is different**: How the new hypothesis changes the causal explanation (never repeat a disproven hypothesis or patch symptoms).
    - Isolate the root cause (using tight feedback loops on the single failing test before re-running the full suite).
    - Apply a surgical fix without touching Protected Verification Paths or adding flakiness workarounds.
    - Re-run the verification pipeline from Step 2 to ensure no regressions were introduced.

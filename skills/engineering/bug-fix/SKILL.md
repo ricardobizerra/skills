@@ -36,6 +36,19 @@ Never guess at a fix or edit production code before you can reliably reproduce t
 3. **Data-Level Defect Check**:
    - Ask: *"Did this bug corrupt or mis-seed existing database rows?"* If so, check whether a data-repair migration or seeder update is required via [`/database-migration`](../database-migration/SKILL.md).
 4. Re-run the focused reproduction spec from Step 1 and confirm it now **passes**.
+5. **Retry Hypothesis Guardrail (Three-Round Fix Cap)**: If the fix fails and you enter Round 2 or 3 (per [`/verify`](../verify/SKILL.md)), explicitly record before editing again:
+   - **Previous hypothesis**: What the last attempt tested.
+   - **Why it failed**: Concrete evidence from the output.
+   - **What is different**: Why the new hypothesis addresses a different root cause (never repeat a disproven guess or patch symptoms).
+   Halt and escalate to the human maintainer immediately after Round 3.
+
+### Mid-Flight Reflection Checkpoint
+
+Pause for a 3–4 bullet check (distinct from an end-of-session `retro`) **before a large multi-file refactor** or **after hitting an unexpected blocker**:
+- **Assumptions vs. facts**: What is proven by code/output vs. assumed?
+- **Scope drift**: Is the diff expanding beyond the defect boundary?
+- **Simpler root-cause path**: Is there a smaller fix at the owning layer?
+- **Next concrete step**: One minimal action to confirm or unblock.
 
 ### Step 3: Synchronize Generated Artifacts & Documentation
 
