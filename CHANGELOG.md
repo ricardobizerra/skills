@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
 ### Added
 - Execution-proof and transcript-audit checklist in `/verify` Step 6 (RIC-213).
 - Hypothesis-tracking guardrail inside the Three-Round Fix Cap in `/verify` and `/bug-fix` (RIC-214).
