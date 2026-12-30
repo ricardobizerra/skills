@@ -26,7 +26,18 @@ Why this matters: `AGENTS.md` (and `CLAUDE.md`) is loaded into the agent's conte
 
 ---
 
-## 2. Ubiquitous Language Discipline (`GLOSSARY.md`)
+## 2. Technical-Writing Clarity Heuristics
+
+Apply these checks when editing engineering docs, runbooks, or ADRs (complementing prose-tightening tools like `unslop` without duplicating them):
+
+- **Lead with the point**: Open each section or ADR with the rule, decision, or outcome—not background throat-clearing.
+- **Concrete examples & commands**: Prefer exact commands, paths, or short snippets over abstract descriptions.
+- **Scannable structure**: Use compact tables and short bullets instead of dense paragraphs for options, gates, or mappings.
+- **One source of truth**: Define each rule or contract in one canonical file and link to it elsewhere rather than duplicating it.
+
+---
+
+## 3. Ubiquitous Language Discipline (`GLOSSARY.md`)
 
 When domain concepts are introduced, renamed, or clarified:
 
@@ -43,7 +54,7 @@ When domain concepts are introduced, renamed, or clarified:
 
 ---
 
-## 3. Architectural Decision Records (`docs/adr/`)
+## 4. Architectural Decision Records (`docs/adr/`)
 
 Offer or author an ADR in `docs/adr/` **only** when all three criteria hold:
 1. **Hard to reverse**: changing your mind later carries meaningful migration or rewrite cost.
@@ -62,7 +73,7 @@ When running triage or domain-modeling while on `<trunk>` (where direct edits ar
 - **Do not** force edits onto `<trunk>` or treat inability to edit `GLOSSARY.md` / `docs/adr/` as a failure.
 - Capture proposed `GLOSSARY.md` terms (`_Avoid_` lists) and ADR outlines in the Linear ticket (or `.scratch/<issue-key>.md`), and apply them on the topic branch during implementation.
 
-## 4. Index Synchronization & Verification Gate
+## 5. Index Synchronization & Verification Gate
 
 Whenever you add, rename, or update a documentation file, ADR, or skill:
 

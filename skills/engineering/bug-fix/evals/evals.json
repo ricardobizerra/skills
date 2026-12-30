@@ -12,6 +12,17 @@
         "Enforces surgical scope restraint by refusing to bundle the unrelated tax helper refactor into the bug fix",
         "Concludes with staged atomic commits (/conventional-commits) and full /verify (including cold /code-review)"
       ]
+    },
+    {
+      "id": 2,
+      "prompt": "My first bug-fix attempt failed the reproduction spec, and I am about to start a 6-file refactor to work around an unexpected blocker. What checkpoints does /bug-fix require before I edit again?",
+      "expected_output": "Requires two compact checkpoints before making further edits: (1) Retry Hypothesis Guardrail inside the 3-round fix cap—recording the previous hypothesis tested, why it failed from command output, and what is different in the new hypothesis (halting and escalating after Round 3); (2) Mid-Flight Reflection Checkpoint (distinct from an end-of-session retro) with 3–4 tight bullet checks auditing assumptions vs. facts, scope drift, whether a simpler root-cause path exists at the owning layer, and one minimal next step.",
+      "files": [],
+      "assertions": [
+        "Requires recording previous hypothesis, output failure evidence, and what differs before Round 2 or 3",
+        "Preserves the hard Three-Round Fix Cap and human escalation stop",
+        "Triggers the Mid-Flight Reflection Checkpoint with 3–4 tight bullet checks before a large multi-file refactor or after an unexpected blocker"
+      ]
     }
   ]
 }

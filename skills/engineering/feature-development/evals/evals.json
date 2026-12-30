@@ -12,6 +12,17 @@
         "Delegates migration inspection to /database-migration, schema/type sync to /graphql-codegen, and zero-flakiness tests to /testing",
         "Requires full /verify (including smoke probes and cold /code-review vs origin/main) before promotion"
       ]
+    },
+    {
+      "id": 2,
+      "prompt": "I am adding a pure interest-proration calculator alongside a minor CSS padding adjustment on the summary card. Should I follow TDD for both, and what should I do if I hit an unexpected blocker before refactoring 5 files?",
+      "expected_output": "Applies the Test-First Path selectively: for the pure interest-proration calculation (non-trivial domain logic / invariant), write a failing unit spec first, confirm it fails for the expected reason ('Check the Check'), then implement minimal code to pass and refactor while green. Explicitly does NOT force TDD for the pure UI layout/styling tweak. Before refactoring multiple files or after hitting an unexpected blocker, runs the Mid-Flight Reflection Checkpoint (3–4 tight bullet checks: assumptions vs. facts, scope drift, simpler path, next concrete step).",
+      "files": [],
+      "assertions": [
+        "Requires test-first red-green-refactor with expected-failure confirmation for the pure domain calculation",
+        "Explicitly exempts pure UI layout/styling tweaks and generated artifacts from forced TDD",
+        "Triggers the Mid-Flight Reflection Checkpoint before a large multi-file refactor or after an unexpected blocker"
+      ]
     }
   ]
 }
