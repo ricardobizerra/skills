@@ -15,7 +15,7 @@ Two-axis review along two independent, parallel sub-agent axes:
 
 Both axes run as **parallel sub-agents** with fresh context windows, then this skill aggregates their findings side by side.
 
-If `docs/agents/issue-tracker.md` or `docs/agents/verification.md` exists (from [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)), read them for issue tracker conventions and verification policy.
+If `docs/agents/issue-tracker.md` or `docs/agents/verification.md` exists (from [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)), read them for issue tracker conventions and verification policy. Also read optional `docs/agents/harness-tools.md`, `docs/agents/principles.md`, and `docs/agents/project-goals.md` if present.
 
 ---
 
@@ -56,7 +56,7 @@ Look for the originating spec, in this order:
 
 ### 3. Identify the standards sources & enforce Default-Branch Immutability
 
-Search the repo for every file that documents how code should be written (`REVIEW.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/agents/verification.md`).
+Search the repo for every file that documents how code should be written (`REVIEW.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `docs/agents/verification.md`, and optional `docs/agents/principles.md`, `docs/agents/project-goals.md`, and `docs/agents/harness-tools.md` when present).
 
 #### Default-Branch Review Immutability (Non-Negotiable)
 A branch or pull request must **never** be allowed to modify its own review rubric.

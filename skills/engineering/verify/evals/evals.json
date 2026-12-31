@@ -34,6 +34,31 @@
         "Explicitly flags silent gaps such as unrun layers or skipped/filtered specs",
         "Requires recording previous hypothesis, failure evidence, and what differs before entering Round 2 or 3"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Before staging commits in a repo that has docs/agents/verification.md, docs/agents/stack.md, docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md, what context files does /verify Step 1 inspect?",
+      "expected_output": "In Step 1, /verify reads docs/agents/verification.md and docs/agents/stack.md along with optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md when present, and detects worktree/container isolation (.worktree.json / COMPOSE_PROJECT_NAME) before running preflight hooks and verification gates.",
+      "files": [],
+      "assertions": [
+        "Reads docs/agents/verification.md and docs/agents/stack.md",
+        "Also reads optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md when present",
+        "Preserves worktree and container isolation checks before running verification gates"
+      ],
+      "ab_eval": {
+        "mode": "previous-vs-candidate",
+        "baseline_ref": "origin/main",
+        "candidate_ref": "HEAD",
+        "judge_family": "cross-family:gpt-6-luna",
+        "blinding": {
+          "randomized_labels": true,
+          "stripped_skill_metadata": true
+        },
+        "result": "lift",
+        "baseline_pass_rate": 0.67,
+        "candidate_pass_rate": 1,
+        "recorded_at": "2026-12-31"
+      }
     }
   ]
 }

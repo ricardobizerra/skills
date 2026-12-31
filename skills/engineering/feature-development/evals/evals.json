@@ -23,6 +23,31 @@
         "Explicitly exempts pure UI layout/styling tweaks and generated artifacts from forced TDD",
         "Triggers the Mid-Flight Reflection Checkpoint before a large multi-file refactor or after an unexpected blocker"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "I want to build a new invoice export feature in a repo that has docs/agents/harness-tools.md, docs/agents/principles.md, docs/agents/project-goals.md, and docs/agents/issue-tracker.md (which requires creating a ticket if missing and linking it to the current thread). I have not created a ticket yet. What pre-flight and alignment steps must /feature-development run before coding?",
+      "expected_output": "In Step 0, follows /git-branching to run Repository State and Clean Working Tree gates, cut feature/invoice-export from verified local <trunk>, and honor docs/agents/issue-tracker.md create-if-missing, thread-linking, and In Progress transition rules. In Step 1, reads GLOSSARY.md/ADRs, CODING_STANDARDS.md, origin/<trunk>:REVIEW.md, docs/agents/stack.md and commit-pipeline.md, plus optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md.",
+      "files": [],
+      "assertions": [
+        "Honors docs/agents/issue-tracker.md create-if-missing and thread-linking rules alongside transitioning the ticket to In Progress",
+        "Reads optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md when present",
+        "Still runs /git-branching pre-flight gates and reads GLOSSARY.md and REVIEW.md from origin/<trunk>"
+      ],
+      "ab_eval": {
+        "mode": "previous-vs-candidate",
+        "baseline_ref": "origin/main",
+        "candidate_ref": "HEAD",
+        "judge_family": "cross-family:gpt-6-luna",
+        "blinding": {
+          "randomized_labels": true,
+          "stripped_skill_metadata": true
+        },
+        "result": "lift",
+        "baseline_pass_rate": 0.67,
+        "candidate_pass_rate": 1,
+        "recorded_at": "2026-12-31"
+      }
     }
   ]
 }
