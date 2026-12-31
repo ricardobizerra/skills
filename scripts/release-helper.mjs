@@ -197,7 +197,7 @@ export function bumpSemver(versionRaw, bumpType) {
 function commitBumpLevel(commit) {
   if (!commit) return "none";
   if (commit.breaking) return "major";
-  if (commit.type === "feat") return "minor";
+  if (commit.type === "feat") return commit.touchesSkills ? "minor" : "patch";
   if (commit.type === "fix" || commit.type === "perf") return "patch";
   if (
     (commit.type === "refactor" || commit.type === "docs" || commit.type === "chore") &&
@@ -631,12 +631,19 @@ export function runSelfTest() {
     throw new Error(`Expected patch bump for skills/** docs commit, got ${JSON.stringify(skillsPatch)}`);
   }
 
-  const minorPlan = computeNextVersion("1.3.0", [
+  const toolingFeatPatch = computeNextVersion("1.3.0", [
     { author: "Ricardo", subject: "fix(ci): handle empty output", body: "", files: [".github/workflows/ci.yml"] },
     { author: "Ricardo", subject: "feat(scripts): add release plan mode", body: "", files: ["scripts/release-helper.mjs"] },
   ]);
+  if (!toolingFeatPatch.shouldPrepare || toolingFeatPatch.nextVersion !== "1.3.1" || toolingFeatPatch.bump !== "patch") {
+    throw new Error(`Expected patch bump for non-skills feat, got ${JSON.stringify(toolingFeatPatch)}`);
+  }
+
+  const minorPlan = computeNextVersion("1.3.0", [
+    { author: "Ricardo", subject: "feat(verify): add new smoke check", body: "", files: ["skills/engineering/verify/SKILL.md"] },
+  ]);
   if (!minorPlan.shouldPrepare || minorPlan.nextVersion !== "1.4.0" || minorPlan.bump !== "minor") {
-    throw new Error(`Expected minor bump, got ${JSON.stringify(minorPlan)}`);
+    throw new Error(`Expected minor bump for skills/** feat, got ${JSON.stringify(minorPlan)}`);
   }
 
   const majorPlan = computeNextVersion("1.3.0", [
@@ -716,7 +723,7 @@ export function runSelfTest() {
     throw new Error("Expected empty string for missing changelog version");
   }
 
-  const rendered = renderChangelog(sampleChangelog, "1.2.0", "2026-12-31", minorPlan.entries);
+  const rendered = renderChangelog(sampleChangelog, "1.2.0", "2026-12-31", toolingFeatPatch.entries);
   if (!rendered.includes("## [Unreleased]\n\n## [1.2.0] - 2026-12-31")) {
     throw new Error(`Expected empty Unreleased heading before 1.2.0, got:\n${rendered}`);
   }
