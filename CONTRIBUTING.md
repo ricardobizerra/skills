@@ -23,8 +23,9 @@ Maintainers and collaborators making changes directly in this repository must fo
 1. Read [`AGENTS.md`](AGENTS.md), [`docs/agents/`](docs/agents/), and [`REVIEW.md`](REVIEW.md).
 2. Cut a canonical topic branch from `main` (`feature/`, `fix/`, `chore/`, `refactor/`, `docs/`, `test/`, `perf/`).
 3. Use a bracketed PR title matching `/pr` (`[Feature] ...`, `[Fix] ...`, etc.) and fill out all 5 sections of the PR template.
-4. Run local validation before pushing:
+4. When adding or editing skill rules, run a blinded A/B eval (`with-vs-without` or `previous-vs-candidate`, cross-family judge when available) per [`docs/skill-evals.md`](docs/skill-evals.md). Periodic zero-lift pruning audits run quarterly and on minor/major releases or model-family upgrades.
+5. Run local validation before pushing:
    ```bash
-   node scripts/validate-repo.mjs && node skills/engineering/verify/scripts/verify-smoke.mjs --self-test
+   node scripts/validate-repo.mjs && node skills/engineering/verify/scripts/verify-smoke.mjs --self-test && node scripts/eval-ab.mjs --self-test
    ```
-5. Changes to **Protected Verification Paths** (listed in [`.github/CODEOWNERS`](.github/CODEOWNERS)) require explicit `@ricardobizerra` review.
+6. Changes to **Protected Verification Paths** (listed in [`.github/CODEOWNERS`](.github/CODEOWNERS)) require explicit `@ricardobizerra` review.

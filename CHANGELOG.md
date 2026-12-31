@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Blinded A/B skill evaluation protocol and periodic zero-lift pruning policy in `docs/skill-evals.md`, `CONTRIBUTING.md`, `REVIEW.md`, `GLOSSARY.md`, and `ADR-0007` (RIC-218).
+- Zero-dependency blinded packet/unblind CLI helper (`scripts/eval-ab.mjs` with `--self-test`) and optional `ab_eval` schema validation in `scripts/validate-repo.mjs` (RIC-218).
+
 ## [1.2.0] - 2026-12-30
 
 ### Added

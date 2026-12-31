@@ -107,12 +107,14 @@ flowchart TD
   - [ADR 0003: Upstream Skill Attribution and Governance Specialization](docs/adr/0003-upstream-skill-attribution-and-specialization.md)
   - [ADR 0004: Curated Maintainer Governance and Out-of-Scope Ledger](docs/adr/0004-curated-maintainer-governance-and-out-of-scope-ledger.md)
   - [ADR 0005: Zero-Dependency Repo Validation and Self-Hosted Dogfooding](docs/adr/0005-zero-dependency-repo-validation-and-self-hosted-dogfooding.md)
+  - [ADR 0007: Blinded A/B Skill Evals and Zero-Lift Pruning](docs/adr/0007-blinded-ab-skill-evals-and-zero-lift-pruning.md)
 
 ---
 
 ## Governance & Contributing
 
 - [**CONTRIBUTING.md**](CONTRIBUTING.md) — **Curated Maintainer Model** (issues welcome; direct PRs restricted to maintainers/collaborators) and local validation instructions.
+- [**docs/skill-evals.md**](docs/skill-evals.md) — **Blinded A/B Skill Eval** protocol (`scripts/eval-ab.mjs`) and periodic **Zero-Lift Pruning** policy.
 - [**SCOPE.md**](SCOPE.md) & [**.out-of-scope/**](.out-of-scope/) — **Observed-Failure Bar** and standing scope rejection ledger.
 - [**REVIEW.md**](REVIEW.md) — Immutable code-review policy evaluated from `origin/main`.
 - [**CHANGELOG.md**](CHANGELOG.md) — Release history (Keep a Changelog / SemVer via `.claude-plugin/marketplace.json`).
