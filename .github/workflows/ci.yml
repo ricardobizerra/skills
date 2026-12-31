@@ -27,3 +27,6 @@ jobs:
 
       - name: Run verify-smoke self-test
         run: node skills/engineering/verify/scripts/verify-smoke.mjs --self-test
+
+      - name: Run eval-ab self-test
+        run: node scripts/eval-ab.mjs --self-test

@@ -60,6 +60,52 @@ function stripCodeBlocksAndInlineCode(markdown) {
   return withoutFenced.replace(/`[^`\n]+`/g, "");
 }
 
+const AB_EVAL_MODES = new Set(["with-vs-without", "previous-vs-candidate"]);
+const AB_EVAL_RESULTS = new Set(["lift", "zero-lift", "regression"]);
+
+function validateAbEval(abEval) {
+  if (abEval === null || typeof abEval !== "object" || Array.isArray(abEval)) {
+    return "ab_eval must be an object";
+  }
+  if (!AB_EVAL_MODES.has(abEval.mode)) {
+    return `ab_eval.mode must be one of ${[...AB_EVAL_MODES].join(", ")}`;
+  }
+  if (typeof abEval.baseline_ref !== "string" || abEval.baseline_ref.trim() === "") {
+    return "ab_eval.baseline_ref must be a non-empty string";
+  }
+  if (typeof abEval.candidate_ref !== "string" || abEval.candidate_ref.trim() === "") {
+    return "ab_eval.candidate_ref must be a non-empty string";
+  }
+  if (typeof abEval.judge_family !== "string" || abEval.judge_family.trim() === "") {
+    return "ab_eval.judge_family must be a non-empty string";
+  }
+  if (
+    abEval.blinding === null ||
+    typeof abEval.blinding !== "object" ||
+    abEval.blinding.randomized_labels !== true ||
+    abEval.blinding.stripped_skill_metadata !== true
+  ) {
+    return "ab_eval.blinding must set randomized_labels: true and stripped_skill_metadata: true";
+  }
+  if (!AB_EVAL_RESULTS.has(abEval.result)) {
+    return `ab_eval.result must be one of ${[...AB_EVAL_RESULTS].join(", ")}`;
+  }
+  if (
+    typeof abEval.recorded_at !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(abEval.recorded_at)
+  ) {
+    return "ab_eval.recorded_at must use YYYY-MM-DD format";
+  }
+  for (const rateField of ["baseline_pass_rate", "candidate_pass_rate"]) {
+    if (abEval[rateField] !== undefined) {
+      if (typeof abEval[rateField] !== "number" || abEval[rateField] < 0 || abEval[rateField] > 1) {
+        return `ab_eval.${rateField} must be a number between 0 and 1`;
+      }
+    }
+  }
+  return null;
+}
+
 // 1. Discover skills and validate SKILL.md frontmatter + evals/evals.json
 const skillDirs = fs
   .readdirSync(SKILLS_DIR, { withFileTypes: true })
@@ -120,6 +166,12 @@ for (const skill of skillDirs) {
           ) {
             fail(`Evals ${skill}`, `Invalid eval entry id=${String(item.id)}`);
             evalValid = false;
+          } else if (item.ab_eval !== undefined) {
+            const abErr = validateAbEval(item.ab_eval);
+            if (abErr) {
+              fail(`Evals ${skill}`, `Invalid eval id=${String(item.id)} ${abErr}`);
+              evalValid = false;
+            }
           }
         }
         if (evalValid) {
@@ -216,6 +268,7 @@ if (brokenLinks === 0) {
 const scriptTargets = [
   "scripts/validate-repo.mjs",
   "scripts/release-helper.mjs",
+  "scripts/eval-ab.mjs",
   "skills/engineering/verify/scripts/verify-smoke.mjs",
 ];
 for (const relScript of scriptTargets) {

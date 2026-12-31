@@ -73,3 +73,13 @@ _Avoid_: bug-only rule, strict triage
 **Out-of-Scope Ledger**:
 The `.out-of-scope/` directory of short Markdown records documenting pre-decided scope rejections and their rationale so already-settled debates are not reopened.
 _Avoid_: wontfix folder, rejected ideas
+
+### Skill Evolution & Evaluation
+
+**Blinded A/B Skill Eval**:
+A rubric-graded comparison of `with-vs-without` or `previous-vs-candidate` outputs presented as randomized `Variant A` / `Variant B` with skill metadata stripped, judged by a cross-family model when available (`docs/skill-evals.md`).
+_Avoid_: vibe check, unblinded side-by-side
+
+**Zero-Lift Pruning**:
+The periodic audit (quarterly and on minor/major releases or major model-family upgrades) that deletes prose rules producing no measurable lift and moves deterministic rules into code, lints, validators, or tests.
+_Avoid_: random cleanup, deleting brakes

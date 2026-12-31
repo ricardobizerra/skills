@@ -17,5 +17,6 @@ This file is the immutable review standard for `ricardobizerra/skills`. Automate
 ## 3. Registry, Evals & Documentation Parity
 
 - Any added, renamed, or removed skill must update `.claude-plugin/marketplace.json`, `README.md`, `CHANGELOG.md`, and `evals/evals.json` in the same PR.
+- New or edited skill rules must be backed by a **blinded A/B eval** (`with-vs-without` or `previous-vs-candidate`, using a cross-family judge when available) recorded via `ab_eval` in `evals/evals.json` or PR `Evidence`. See [`docs/skill-evals.md`](docs/skill-evals.md).
 - All relative Markdown links must resolve to existing files on disk.
 - `node scripts/validate-repo.mjs` and `node skills/engineering/verify/scripts/verify-smoke.mjs --self-test` must pass with exit code `0`.
