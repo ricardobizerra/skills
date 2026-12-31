@@ -16,7 +16,8 @@
  *   node scripts/eval-ab.mjs unblind \
  *     --key path/to/key.json \
  *     --winner A|B|tie \
- *     [--judge-family cross-family:model]
+ *     [--judge-family cross-family:model] \
+ *     [--score-a 1.0 --score-b 0.33]
  *
  *   node scripts/eval-ab.mjs --self-test
  */
@@ -55,11 +56,23 @@ function deterministicBit(seed) {
   return hash[0] & 1;
 }
 
-function stripSkillHints(text) {
-  return text
+function stripSkillHints(text, skillName) {
+  let out = text
+    // Existing metadata comments and header prefixes
     .replace(/<!--\s*skill:.*?-->/gi, "")
     .replace(/^(?:Variant|Candidate|Baseline|With-Skill|Without-Skill|Previous):.*$/gim, "")
-    .trim();
+    // Baseline disclaimers ("I do not have access to the custom /foo skill definition...")
+    .replace(/^.*\b(?:do not|don't) have access to\b.*\bskill(?:\s+definition)?\b.*$/gim, "")
+    .replace(/^.*\bfrom general engineering practice\b.*$/gim, "");
+
+  // Scrub explicit /<skill-name> self-references without touching unrelated paths or commands.
+  if (skillName) {
+    const escaped = skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const refRegex = new RegExp(`\`?/${escaped}\\b\`?`, "gi");
+    out = out.replace(refRegex, "this workflow");
+  }
+
+  return out.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 export function buildBlindedPacket({
@@ -85,8 +98,8 @@ export function buildBlindedPacket({
   const variantA = flip ? "candidate" : "baseline";
   const variantB = flip ? "baseline" : "candidate";
 
-  const cleanBaseline = stripSkillHints(baselineText);
-  const cleanCandidate = stripSkillHints(candidateText);
+  const cleanBaseline = stripSkillHints(baselineText, evalFile.skill_name);
+  const cleanCandidate = stripSkillHints(candidateText, evalFile.skill_name);
 
   const textA = variantA === "candidate" ? cleanCandidate : cleanBaseline;
   const textB = variantB === "candidate" ? cleanCandidate : cleanBaseline;
@@ -143,7 +156,7 @@ export function buildBlindedPacket({
   return { packet, key };
 }
 
-export function unblindVerdict({ key, winner, judgeFamily = "unspecified" }) {
+export function unblindVerdict({ key, winner, judgeFamily = "unspecified", scoreA, scoreB }) {
   if (!VALID_WINNERS.has(winner)) {
     throw new Error(`Invalid --winner "${winner}". Expected one of: A, B, tie`);
   }
@@ -154,7 +167,7 @@ export function unblindVerdict({ key, winner, judgeFamily = "unspecified" }) {
     result = winningSide === "candidate" ? "lift" : "regression";
   }
 
-  return {
+  const record = {
     skill_name: key.skill_name,
     eval_id: key.eval_id,
     mode: key.mode,
@@ -167,6 +180,27 @@ export function unblindVerdict({ key, winner, judgeFamily = "unspecified" }) {
     result,
     recorded_at: new Date().toISOString().slice(0, 10),
   };
+
+  if (scoreA !== undefined || scoreB !== undefined) {
+    if (scoreA === undefined || scoreB === undefined) {
+      throw new Error("Both --score-a and --score-b must be provided together");
+    }
+    const numA = Number(scoreA);
+    const numB = Number(scoreB);
+    for (const [label, value] of [
+      ["--score-a", numA],
+      ["--score-b", numB],
+    ]) {
+      if (!Number.isFinite(value) || value < 0 || value > 1) {
+        throw new Error(`${label} must be a finite number in [0, 1]`);
+      }
+    }
+    const candidateIsA = key.mapping.A === "candidate";
+    record.baseline_pass_rate = candidateIsA ? numB : numA;
+    record.candidate_pass_rate = candidateIsA ? numA : numB;
+  }
+
+  return record;
 }
 
 function runSelfTest() {
@@ -183,8 +217,10 @@ function runSelfTest() {
     ],
   };
 
-  const baseline = "With-Skill: false\n<!-- skill: none -->\nI will retry twice.";
-  const candidate = "With-Skill: true\n<!-- skill: demo -->\nExit code 0 with retries: 0.";
+  const baseline =
+    "With-Skill: false\n<!-- skill: none -->\nI do not have access to the custom /demo skill definition.\nFrom general engineering practice, I will retry twice.";
+  const candidate =
+    "With-Skill: true\n<!-- skill: demo -->\n`/demo` requires exit code 0 with retries: 0.";
 
   const { packet, key } = buildBlindedPacket({
     evalFile: sampleEval,
@@ -197,14 +233,36 @@ function runSelfTest() {
 
   assert.equal(packet.includes("<!-- skill:"), false, "Packet must strip HTML skill comments");
   assert.equal(packet.includes("With-Skill:"), false, "Packet must strip variant header labels");
+  assert.equal(packet.includes("do not have access to"), false, "Packet must strip baseline disclaimers");
+  assert.equal(packet.includes("general engineering practice"), false, "Packet must strip generic disclaimer lines");
+  assert.equal(packet.includes("/demo"), false, "Packet must scrub explicit /<skill-name> self-references");
   assert.equal(packet.includes("## Variant A"), true, "Packet must include Variant A");
   assert.equal(packet.includes("## Variant B"), true, "Packet must include Variant B");
 
   const candidateLabel = key.mapping.A === "candidate" ? "A" : "B";
   const baselineLabel = candidateLabel === "A" ? "B" : "A";
 
-  const lift = unblindVerdict({ key, winner: candidateLabel, judgeFamily: "cross-family:test" });
+  const lift = unblindVerdict({
+    key,
+    winner: candidateLabel,
+    judgeFamily: "cross-family:test",
+    scoreA: candidateLabel === "A" ? 1.0 : 0.33,
+    scoreB: candidateLabel === "B" ? 1.0 : 0.33,
+  });
   assert.equal(lift.result, "lift", "Candidate winning must score as lift");
+  assert.equal(lift.candidate_pass_rate, 1.0, "candidate_pass_rate must map from winning label");
+  assert.equal(lift.baseline_pass_rate, 0.33, "baseline_pass_rate must map from losing label");
+
+  assert.throws(
+    () => unblindVerdict({ key, winner: candidateLabel, scoreA: 1.5, scoreB: 0.5 }),
+    /\[0, 1\]/,
+    "Out-of-range pass rates must throw",
+  );
+  assert.throws(
+    () => unblindVerdict({ key, winner: candidateLabel, scoreA: 1.0 }),
+    /together/,
+    "Providing only one score flag must throw",
+  );
 
   const regression = unblindVerdict({ key, winner: baselineLabel, judgeFamily: "cross-family:test" });
   assert.equal(regression.result, "regression", "Baseline winning must score as regression");
@@ -224,7 +282,7 @@ function runSelfTest() {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 
-  console.log("PASS  eval-ab.mjs self-test passed (blinding, stripping, lift/zero-lift/regression)");
+  console.log("PASS  eval-ab.mjs self-test passed (blinding, stripping, pass rates, lift/zero-lift/regression)");
 }
 
 function main() {
@@ -272,6 +330,8 @@ function main() {
       key,
       winner: args.winner,
       judgeFamily: args["judge-family"] || "unspecified",
+      scoreA: args["score-a"],
+      scoreB: args["score-b"],
     });
     console.log(JSON.stringify(record, null, 2));
     return;
