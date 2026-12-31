@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
 ### Added
 - Optional `docs/agents/harness-tools.md`, `docs/agents/principles.md`, and `docs/agents/project-goals.md` discovery hooks in `/feature-development`, `/bug-fix`, `/code-review`, `/verify`, `/git-branching`, and `/pr` (RIC-222).
 - `docs/agents/issue-tracker.md` create-if-missing and thread-linking support in `/git-branching`, `/feature-development`, and `/bug-fix` (RIC-222).
