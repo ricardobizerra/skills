@@ -16,6 +16,8 @@ metadata:
 
 Use this skill whenever preparing pull request titles and descriptions—primarily for a **Topic PR** (`<prefix>/<slug>` → `<trunk>`), or for a **Tag/SemVer Release PR**. (For opt-in `develop` → `<trunk>` two-branch release trains, see [references/release-pr-develop.md](references/release-pr-develop.md).)
 
+If present, read optional `docs/agents/harness-tools.md`, `docs/agents/principles.md`, and `docs/agents/project-goals.md` (alongside `docs/agents/verification.md` and `GLOSSARY.md`) so PR framing and commands match repository conventions.
+
 ---
 
 ## Pull Request Titles
@@ -71,6 +73,10 @@ Use this template for all topic pull requests:
 **Blast Radius:** <one-word or short phrase: e.g., low / isolated to cards module / global auth middleware>
 
 <optional: potential ramifications of merge>
+
+<!-- Optional: include only when migrations, contracts, lockfiles, or Dockerfiles change -->
+### Post-Merge Local Steps
+- <exact local commands teammates must run after pulling trunk, e.g., apply migrations, regenerate contracts/clients, install lockfile updates, or rebuild Docker images>
 
 ## Verification Gates
 
@@ -170,6 +176,7 @@ Provide concrete before/after proof that the change works:
 - **Door**: State whether the change is a **two-way door** (cheap and safe to revert cleanly with `git revert`) or a **one-way door** (destructive schema migration, external contract change, or persisted data format change that requires a forward migration or manual rollback plan).
 - **Blast Radius**: Name the scope of potential impact (e.g., `low — isolated to CSV export helper`, `medium — touches shared GraphQL auth guard`, `high — modifies database schema and checkout flow`).
 - **Protected Verification Paths (`HIGH RISK`)**: Whenever the PR includes a targeted CI/infra fix or edit on any **Protected Verification Path** (`REVIEW.md` / `docs/agents/verification.md`), add an explicit **`HIGH RISK: Protected Verification Path Modified`** callout here naming the paths and requiring human Code Owner sign-off.
+- **Post-Merge Local Steps (Optional)**: Include a short `### Post-Merge Local Steps` note **only** when the PR changes database migrations, API/schema contracts, dependency lockfiles, or Dockerfiles—listing the exact local commands teammates need after pulling `<trunk>` (omit the note when no local sync step is required).
 
 ### 4. Verification Gates
 

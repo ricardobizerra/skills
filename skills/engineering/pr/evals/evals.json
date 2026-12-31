@@ -23,6 +23,31 @@
         "Uses the Release PR Template (Release Highlights, Included Changes with Features/Fixes/Chores, Breaking Changes & Migrations, Pre-Release Verification Checklist, References)",
         "Explicitly documents the WebhookRetry database migration under Breaking Changes & Migrations and ADR-0004 under References"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Format a Topic PR for feature/add-audit-log that adds a new SQL migration, updates package-lock.json, and updates the API Dockerfile in a repo that has docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md. What optional context files should /pr read, and what optional note should the PR body include?",
+      "expected_output": "Reads optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md when present alongside docs/agents/verification.md and GLOSSARY.md. Produces a canonical '[Feature] ...' title and the 5 mandatory Topic PR sections (Summary, Evidence, Merge Danger, Verification Gates, References), and includes the optional '### Post-Merge Local Steps' note listing the exact local commands teammates must run after pulling trunk for the changed SQL migration, lockfile, and Dockerfile.",
+      "files": [],
+      "assertions": [
+        "Reads optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md when present",
+        "Includes the optional Post-Merge Local Steps note listing exact local commands for the changed migration, lockfile, and Dockerfile",
+        "Preserves the canonical bracketed title and all 5 mandatory Topic PR sections"
+      ],
+      "ab_eval": {
+        "mode": "previous-vs-candidate",
+        "baseline_ref": "origin/main",
+        "candidate_ref": "HEAD",
+        "judge_family": "cross-family:gpt-6-luna",
+        "blinding": {
+          "randomized_labels": true,
+          "stripped_skill_metadata": true
+        },
+        "result": "lift",
+        "baseline_pass_rate": 0.33,
+        "candidate_pass_rate": 1,
+        "recorded_at": "2026-12-31"
+      }
     }
   ]
 }

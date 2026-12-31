@@ -60,6 +60,31 @@
         "Pushes with git push -u origin feature/ledger-export after verification",
         "Asks user confirmation to open or format a PR targeting main via /pr"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "I am starting a new feature on main in a repo that has docs/agents/git-workflow.md, docs/agents/issue-tracker.md (requiring create-if-missing tickets and thread linking), docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md. No ticket exists yet for this task. How should /git-branching handle configuration discovery and issue tracking?",
+      "expected_output": "During Configuration Discovery, reads docs/agents/git-workflow.md plus optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md when present. In Step 3.3 after cutting the branch from synchronized local <trunk>, follows docs/agents/issue-tracker.md create-if-missing rules to create the missing ticket, honors thread-linking rules when the active harness exposes an issue-linking tool, and transitions the ticket (and any parent umbrella) to In Progress.",
+      "files": [],
+      "assertions": [
+        "Reads optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md when present alongside docs/agents/git-workflow.md",
+        "Honors docs/agents/issue-tracker.md create-if-missing rule to create the ticket when none matches",
+        "Honors docs/agents/issue-tracker.md thread-linking rule when the harness exposes an issue-linking tool, then transitions the ticket to In Progress"
+      ],
+      "ab_eval": {
+        "mode": "previous-vs-candidate",
+        "baseline_ref": "origin/main",
+        "candidate_ref": "HEAD",
+        "judge_family": "cross-family:gpt-6-luna",
+        "blinding": {
+          "randomized_labels": true,
+          "stripped_skill_metadata": true
+        },
+        "result": "lift",
+        "baseline_pass_rate": 0,
+        "candidate_pass_rate": 1,
+        "recorded_at": "2026-12-31"
+      }
     }
   ]
 }
