@@ -1,0 +1,155 @@
+name: Release PR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump override (auto uses Conventional Commits + skills/** rule)
+        type: choice
+        default: auto
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+          - prerelease
+      version:
+        description: Explicit SemVer version override (e.g. 1.4.0 or 2.0.0-rc.1)
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: release-pr-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  prepare-release-pr:
+    name: Prepare Rolling Release PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full tag history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Guard against racing with pending release tag
+        id: release_check
+        if: github.event_name == 'push'
+        run: node scripts/release-helper.mjs --check
+
+      - name: Compute next SemVer release plan
+        id: plan
+        if: github.event_name == 'workflow_dispatch' || steps.release_check.outputs.should_release != 'true'
+        env:
+          INPUT_BUMP: ${{ github.event.inputs.bump || 'auto' }}
+          INPUT_VERSION: ${{ github.event.inputs.version || '' }}
+        run: |
+          ARGS=("--plan" "--bump" "$INPUT_BUMP")
+          if [[ -n "$INPUT_VERSION" ]]; then
+            ARGS+=("--version" "$INPUT_VERSION")
+          fi
+          node scripts/release-helper.mjs "${ARGS[@]}"
+
+      - name: Prepare marketplace.json and CHANGELOG.md
+        if: steps.plan.outputs.should_prepare == 'true'
+        env:
+          INPUT_BUMP: ${{ github.event.inputs.bump || 'auto' }}
+          INPUT_VERSION: ${{ github.event.inputs.version || '' }}
+        run: |
+          ARGS=("--prepare" "--bump" "$INPUT_BUMP")
+          if [[ -n "$INPUT_VERSION" ]]; then
+            ARGS+=("--version" "$INPUT_VERSION")
+          fi
+          node scripts/release-helper.mjs "${ARGS[@]}"
+
+      - name: Run inline pre-PR validation gates
+        if: steps.plan.outputs.should_prepare == 'true'
+        run: |
+          node scripts/validate-repo.mjs
+          node skills/engineering/verify/scripts/verify-smoke.mjs --self-test
+          node scripts/eval-ab.mjs --self-test
+          node scripts/release-helper.mjs --self-test
+
+      - name: Build Release PR body
+        if: steps.plan.outputs.should_prepare == 'true'
+        env:
+          CURRENT_VERSION: ${{ steps.plan.outputs.current_version }}
+          NEXT_VERSION: ${{ steps.plan.outputs.next_version }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          BUMP: ${{ steps.plan.outputs.bump }}
+        run: |
+          NOTES=$(node scripts/release-helper.mjs --notes "$NEXT_VERSION")
+          {
+            echo "## Summary"
+            echo "- Prepare release \`$TAG\` (\`$CURRENT_VERSION\` → \`$NEXT_VERSION\`, bump: \`$BUMP\`)."
+            echo "- Updates \`.claude-plugin/marketplace.json\` \`metadata.version\` and stamps \`CHANGELOG.md\` (preserving any hand-written \`## [Unreleased]\` entries)."
+            echo "- **HIGH RISK** (Protected Verification Paths): modifies \`.claude-plugin/marketplace.json\`. Requires \`@ricardobizerra\` review before merging."
+            echo ""
+            echo "## Release Notes"
+            if [[ -n "$NOTES" ]]; then
+              echo "$NOTES"
+            else
+              echo "_No generated changelog entries; GitHub will fall back to \`--generate-notes\` on tag publish._"
+            fi
+            echo ""
+            echo "## Validation Evidence"
+            echo "- \`node scripts/validate-repo.mjs\` — passed inline"
+            echo "- \`node skills/engineering/verify/scripts/verify-smoke.mjs --self-test\` — passed inline"
+            echo "- \`node scripts/eval-ab.mjs --self-test\` — passed inline"
+            echo "- \`node scripts/release-helper.mjs --self-test\` — passed inline"
+            echo ""
+            echo "## Next Step"
+            echo "Merging this PR triggers \`.github/workflows/release.yml\` to tag \`refs/tags/$TAG\`, delete branch \`$TAG\`, and publish the GitHub Release."
+          } > /tmp/release-pr-body.md
+
+      - name: Push release branch and open or update Release PR
+        if: steps.plan.outputs.should_prepare == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$TAG"
+          git add .claude-plugin/marketplace.json CHANGELOG.md
+          git commit -m "chore(release): prepare $TAG"
+          git fetch origin "+refs/heads/$TAG:refs/remotes/origin/$TAG" || true
+          git push --force-with-lease origin "HEAD:refs/heads/$TAG"
+
+          PR_TITLE="[Release] $TAG"
+          EXISTING_PR=$(gh pr list --state open --head "$TAG" --json number --jq '.[0].number // empty')
+          if [[ -n "$EXISTING_PR" ]]; then
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body-file /tmp/release-pr-body.md
+            NEW_PR_URL=$(gh pr view "$EXISTING_PR" --json url --jq '.url')
+            echo "Updated existing Release PR #$EXISTING_PR: $NEW_PR_URL"
+          else
+            NEW_PR_URL=$(gh pr create --base main --head "$TAG" --title "$PR_TITLE" --body-file /tmp/release-pr-body.md)
+            echo "Created Release PR: $NEW_PR_URL"
+          fi
+
+          # Close and delete superseded open [Release] v* PRs/branches.
+          gh pr list --state open --json number,title,headRefName \
+            --jq '.[] | select(.title | startswith("[Release] v")) | select(.headRefName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+")) | "\(.number)\t\(.headRefName)"' \
+            | while IFS=$'\t' read -r OLD_NUM OLD_BRANCH; do
+                if [[ -z "$OLD_NUM" || "$OLD_BRANCH" == "$TAG" ]]; then
+                  continue
+                fi
+                gh pr comment "$OLD_NUM" --body "Superseded by $NEW_PR_URL (\`$TAG\`)."
+                gh pr close "$OLD_NUM"
+                git push origin --delete "refs/heads/$OLD_BRANCH" || true
+                echo "Closed superseded Release PR #$OLD_NUM and deleted branch $OLD_BRANCH."
+              done

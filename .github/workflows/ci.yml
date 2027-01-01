@@ -30,3 +30,6 @@ jobs:
 
       - name: Run eval-ab self-test
         run: node scripts/eval-ab.mjs --self-test
+
+      - name: Run release-helper self-test
+        run: node scripts/release-helper.mjs --self-test
