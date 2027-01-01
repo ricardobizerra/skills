@@ -14,11 +14,11 @@ Deliver new capabilities across one or more architectural layers while keeping d
 ## 1. Pre-Flight & Domain Alignment
 
 ### Step 0: Pre-Flight Branch Gate ([`/git-branching`](../git-branching/SKILL.md))
-Before modifying any file, follow [`/git-branching`](../git-branching/SKILL.md) to run the Repository State Gate, Clean Working Tree Gate, worktree isolation (`wt`) check, cut `feature/<topic>` from verified local `<trunk>`, and transition any linked issue-tracker ticket to `In Progress`.
+Before modifying any file, follow [`/git-branching`](../git-branching/SKILL.md) to run the Repository State Gate, Clean Working Tree Gate, worktree isolation (`wt`) check, cut `feature/<topic>` from verified local `<trunk>`, and honor `docs/agents/issue-tracker.md` (when present) for create-if-missing, thread-linking, and `In Progress` issue transitions.
 
 ### Step 1: Domain Vocabulary, Standards & Optional Plan Review
 1. Read `GLOSSARY.md` (or `GLOSSARY-MAP.md` per `docs/agents/domain.md`) and relevant `docs/adr/` records so new models, endpoints, and UI labels use canonical ubiquitous language.
-2. Read `CODING_STANDARDS.md`, `REVIEW.md` (from `origin/<trunk>`), and `docs/agents/stack.md` / `docs/agents/commit-pipeline.md` (routing Docker commands through `wt` when `.worktree.json` is present).
+2. Read `CODING_STANDARDS.md`, `REVIEW.md` (from `origin/<trunk>`), `docs/agents/stack.md` / `docs/agents/commit-pipeline.md` (routing Docker commands through `wt` when `.worktree.json` is present), and optional `docs/agents/harness-tools.md`, `docs/agents/principles.md`, and `docs/agents/project-goals.md` if present.
 3. **Pre-Execution Plan Review** (recommended for High-Risk or multi-layer features): Run [`/code-review`](../code-review/SKILL.md) in **Mode 1 (Plan Review)** before writing code to catch Protected Path edits, missing guards, or scope drift early.
 
 ---

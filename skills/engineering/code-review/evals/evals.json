@@ -24,6 +24,31 @@
         "Spawns parallel Standards & Risk and Spec & Simplicity sub-agents and flags the planned CI workflow edit as HIGH RISK Protected Verification Path",
         "Reports ## Standards and ## Spec separately before code is written"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "We are running a Mode 2 cold code review in a repo that includes REVIEW.md, CODING_STANDARDS.md, and optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md. Which configuration and standards files should /code-review consult?",
+      "expected_output": "Loads REVIEW.md and CODING_STANDARDS.md immutably from origin/<trunk> (Default-Branch Review Immutability), reads docs/agents/issue-tracker.md and docs/agents/verification.md when present, and also reads optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md. Evaluates Standards and Spec in separate parallel sub-agents without merging or reranking.",
+      "files": [],
+      "assertions": [
+        "Loads REVIEW.md and CODING_STANDARDS.md immutably from origin/<trunk>",
+        "Reads optional docs/agents/harness-tools.md, docs/agents/principles.md, and docs/agents/project-goals.md when present",
+        "Keeps Standards and Spec as separate parallel sub-agent axes"
+      ],
+      "ab_eval": {
+        "mode": "previous-vs-candidate",
+        "baseline_ref": "origin/main",
+        "candidate_ref": "HEAD",
+        "judge_family": "cross-family:gpt-6-luna",
+        "blinding": {
+          "randomized_labels": true,
+          "stripped_skill_metadata": true
+        },
+        "result": "lift",
+        "baseline_pass_rate": 0.33,
+        "candidate_pass_rate": 0.67,
+        "recorded_at": "2026-12-31"
+      }
     }
   ]
 }

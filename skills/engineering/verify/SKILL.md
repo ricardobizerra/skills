@@ -48,7 +48,7 @@ flowchart TD
 
 ## Step 1: Discover Verification Config & Execution Context
 
-1. **Read Harness Config**: Check `docs/agents/verification.md` and `docs/agents/stack.md` (created by [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)).
+1. **Read Harness Config**: Check `docs/agents/verification.md` and `docs/agents/stack.md` (created by [`/setup-rblf-skills`](../setup-rblf-skills/SKILL.md)), plus optional `docs/agents/harness-tools.md`, `docs/agents/principles.md`, and `docs/agents/project-goals.md` if present.
    - If `docs/agents/verification.md` does not exist yet, auto-detect from `docker-compose.yml`, `package.json`, `pyproject.toml`, `Makefile`, or `scripts/ci-gates.sh`.
 2. **Detect Worktree & Container Context**:
    - Check if running inside a secondary git worktree (`.worktree.json` exists or `git rev-parse --git-common-dir` differs from `git rev-parse --git-dir`). If the repository provides a `wt` worktree helper in `docs/agents/stack.md`, route all Docker/service commands through it instead of bare `docker compose`.
