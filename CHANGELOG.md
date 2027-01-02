@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2027-01-02
+
+### Added
+- **scripts**: add automated version bump and changelog prep to release-helper
+
+### Changed
+- **git-branching**: add read-only branch-check.mjs preflight helper
+
+### Fixed
+- **scripts**: bump non-skills feat commits as patch
+
 ## [1.4.0] - 2026-12-31
 
 ### Added
