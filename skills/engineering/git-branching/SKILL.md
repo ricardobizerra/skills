@@ -66,20 +66,15 @@ An unfinished git operation is not "a dirty tree"—it is an active state machin
 
 ### Step 0.1: Detect In-Progress Operations
 
+Run the read-only preflight helper (exits non-zero with structured issue codes on any violation):
+
 ```bash
-git rev-parse --abbrev-ref HEAD   # empty output or "HEAD" means detached HEAD
-git status                        # first lines name any active operation
-ls .git | grep -E '^(rebase-merge|rebase-apply|MERGE_HEAD|CHERRY_PICK_HEAD|REVERT_HEAD|BISECT_LOG)$'
+node <path-to-git-branching-skill>/scripts/branch-check.mjs --trunk <trunk>
 ```
 
-| Signal | Meaning |
-| :--- | :--- |
-| empty `git rev-parse --abbrev-ref HEAD` or `HEAD` | Detached HEAD |
-| `.git/rebase-merge/` or `.git/rebase-apply/` | Rebase in progress (interactive rebase reports `"interactive rebase in progress"`) |
-| `.git/MERGE_HEAD` | Merge in progress |
-| `.git/CHERRY_PICK_HEAD` | Cherry-pick in progress |
-| `.git/REVERT_HEAD` | Revert in progress |
-| `.git/BISECT_LOG` | Bisect in progress |
+*(Pass `--allow-automated <comma-separated-branches>` when `docs/agents/git-workflow.md` defines `allowed_automated_branches`, or `--json` for machine-readable output.)*
+
+It checks for detached `HEAD` and active state-machine markers in `.git/` (`rebase-merge`, `rebase-apply`, `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `BISECT_LOG`), canonical branch prefixes, and `<trunk>` upstream tracking.
 
 ### Step 0.2: Halt With a Non-Destructive State-Read Menu
 
@@ -211,11 +206,10 @@ Ask the user how to reconcile (push, reset, or cherry-pick onto a topic branch).
 ### Step 3.2: Assert Both Post-Conditions
 
 ```bash
-git rev-parse --abbrev-ref <prefix>/<slug>@{upstream}   # MUST fail ("no upstream configured")
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/<trunk>)" ] && echo "base OK" || echo "BASE MISMATCH"
+node <path-to-git-branching-skill>/scripts/branch-check.mjs --trunk <trunk> --assert-base
 ```
 
-If `<prefix>/<slug>@{upstream}` resolves (e.g., someone ran `git checkout -b ... origin/<trunk>`), unset it immediately (`git branch --unset-upstream`) or recreate the branch from local `<trunk>`, and verify `base OK`.
+This asserts that `<prefix>/<slug>@{upstream}` does not point to `<trunk>` or `origin/<trunk>`, the branch uses a canonical prefix, and `HEAD == origin/<trunk>`. If it reports `TRACKS_TRUNK` (e.g., someone ran `git checkout -b ... origin/<trunk>`), unset upstream immediately (`git branch --unset-upstream`) or recreate the branch from local `<trunk>`, and re-run until it exits `0`.
 
 ### Step 3.3: Issue-Tracker Create-If-Missing, Thread Linking & Transition (`In Progress`)
 If the repository tracks issues (see `docs/agents/issue-tracker.md` if present; Linear is supported natively alongside GitHub/GitLab):

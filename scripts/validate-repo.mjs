@@ -269,6 +269,7 @@ const scriptTargets = [
   "scripts/validate-repo.mjs",
   "scripts/release-helper.mjs",
   "scripts/eval-ab.mjs",
+  "skills/engineering/git-branching/scripts/branch-check.mjs",
   "skills/engineering/verify/scripts/verify-smoke.mjs",
 ];
 for (const relScript of scriptTargets) {
