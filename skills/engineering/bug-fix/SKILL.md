@@ -15,7 +15,7 @@ Resolve defects with **minimal blast radius** and **permanent regression protect
 
 ### Step 0: Pre-Flight Branch Verification ([`/git-branching`](../git-branching/SKILL.md))
 
-Before editing any file, follow [`/git-branching`](../git-branching/SKILL.md) to run the Repository State Gate, Clean Working Tree Gate, worktree isolation (`wt`) check, cut `fix/<topic>` from verified local `<trunk>`, and transition any linked issue-tracker ticket to `In Progress`. For High-Risk or CI/infra fixes, run [`/code-review`](../code-review/SKILL.md) in **Mode 1 (Plan Review)** first.
+Before editing any file, follow [`/git-branching`](../git-branching/SKILL.md) to run the Repository State Gate, Clean Working Tree Gate, worktree isolation (`wt`) check, cut `fix/<topic>` from verified local `<trunk>`, and honor `docs/agents/issue-tracker.md` (when present) for create-if-missing, thread-linking, and `In Progress` issue transitions. Read optional `docs/agents/harness-tools.md`, `docs/agents/principles.md`, and `docs/agents/project-goals.md` if present. For High-Risk or CI/infra fixes, run [`/code-review`](../code-review/SKILL.md) in **Mode 1 (Plan Review)** first.
 
 ### Step 1: Establish a Tight Feedback Loop & Failing Reproduction Spec ([`/testing`](../testing/SKILL.md))
 

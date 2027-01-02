@@ -6,7 +6,7 @@ Disciplined engineering, repository governance, and verification skills for AI c
 
 - **Scope & Contribution Model**: Curated Maintainer Model. Check `SCOPE.md` and `.out-of-scope/` before proposing new skills or changes.
 - **Immutability**: Code reviews evaluate against `origin/main:REVIEW.md`. Never weaken Protected Verification Paths.
-- **Zero-Dependency Validation**: Run `node scripts/validate-repo.mjs` and `node skills/engineering/verify/scripts/verify-smoke.mjs --self-test` before committing.
+- **Zero-Dependency Validation**: Run `node scripts/validate-repo.mjs`, `node skills/engineering/verify/scripts/verify-smoke.mjs --self-test`, and `node scripts/release-helper.mjs --self-test` before committing.
 
 ## Agent skills
 

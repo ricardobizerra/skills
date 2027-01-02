@@ -17,6 +17,7 @@ Enforce disciplined, trunk-based branch management across any software repositor
    - Any **`allowed_automated_branches`** whitelist (e.g., `agent/skills-update` for Rolling Ratchet automation).
    - Any optional repo-specific branch audit script (e.g., `<pkg-manager> run git:check`).
 2. If `docs/agents/git-workflow.md` does not exist yet, default to **single-trunk (`<trunk>` only)** (do not switch to two-branch mode merely because a stale `develop` branch exists).
+3. Also read optional `docs/agents/harness-tools.md`, `docs/agents/principles.md`, and `docs/agents/project-goals.md` if present, so branching, tooling, and workflow choices align with repo harness tools, principles, and goals.
 
 ---
 
@@ -210,11 +211,13 @@ node <path-to-git-branching-skill>/scripts/branch-check.mjs --trunk <trunk> --as
 
 This asserts that `<prefix>/<slug>@{upstream}` does not point to `<trunk>` or `origin/<trunk>`, the branch uses a canonical prefix, and `HEAD == origin/<trunk>`. If it reports `TRACKS_TRUNK` (e.g., someone ran `git checkout -b ... origin/<trunk>`), unset upstream immediately (`git branch --unset-upstream`) or recreate the branch from local `<trunk>`, and re-run until it exits `0`.
 
-### Step 3.3: Transition Linked Issue Tracker Ticket (`In Progress`)
+### Step 3.3: Issue-Tracker Create-If-Missing, Thread Linking & Transition (`In Progress`)
 If the repository tracks issues (see `docs/agents/issue-tracker.md` if present; Linear is supported natively alongside GitHub/GitLab):
-1. Resolve any linked issue key (e.g., `PROJ-123`, `#42`) from the user prompt (or a single unambiguous match in open `Backlog`/`Todo` tickets). If no matching ticket exists, silently skip issue-tracker transitions.
-2. Transition the ticket to `In Progress` (when the tracker supports `In Progress` / started states).
-3. If the ticket has a parent umbrella issue in `Backlog` or `Todo`, move the parent umbrella to `In Progress` as well.
+1. Resolve any linked issue key (e.g., `PROJ-123`, `#42`) from the user prompt (or a single unambiguous match in open `Backlog`/`Todo` tickets).
+2. **Create-if-missing**: If no matching ticket exists and `docs/agents/issue-tracker.md` defines a create-if-missing rule for the task, create the ticket according to those rules; otherwise silently skip issue-tracker transitions.
+3. **Thread linking**: If `docs/agents/issue-tracker.md` specifies thread-linking rules and the active harness exposes an issue-linking tool, link the resolved or newly created ticket to the current thread.
+4. Transition the ticket to `In Progress` (when the tracker supports `In Progress` / started states).
+5. If the ticket has a parent umbrella issue in `Backlog` or `Todo`, move the parent umbrella to `In Progress` as well.
 
 ### Canonical Prefix Taxonomy (7 Allowed Prefixes)
 
